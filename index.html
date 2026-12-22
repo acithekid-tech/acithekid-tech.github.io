@@ -808,10 +808,9 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
                         <div class="p-4 rounded-xl border border-slate-200/80 bg-white">
                             <h4 class="font-semibold text-sm text-slate-900 mb-1">Apakah data keuangan saya aman dan rahasia?</h4>
-                    <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">1. Penafian Akuntansi & Audit (Disclaimer)</h3>
-                    <p>
-                        <strong>My Dompet Gue</strong> disediakan sebagai alat bantu pencatatan kas kantor dan petty cash mandiri. Layanan ini <strong>bukan merupakan sistem akuntansi resmi, jasa audit, maupun konsultan pajak berlisensi</strong>. Untuk pelaporan keuangan perusahaan yang diaudit, tetap lakukan verifikasi dan rekonsiliasi bersama tim akuntansi resmi.
-                    </p>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Catatan transaksi disimpan di browser perangkat Anda sendiri dan tidak dikirim ke server kami. Jika data browser dihapus, catatan ikut hilang.
+                            </p>
                         </div>
                         <div class="p-4 rounded-xl border border-slate-200/80 bg-white">
                             <h4 class="font-semibold text-sm text-slate-900 mb-1">Bagaimana cara mencadangkan (backup) laporan bulanan?</h4>
@@ -1034,22 +1033,17 @@
                             <p class="text-xs text-slate-500">Estimasi balasan 1–2 hari kerja.</p>
                         </div>
 
-                       
 
                         <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-900 leading-relaxed">
                             <strong>Catatan Privasi:</strong> Demi keamanan Anda, mohon jangan menyertakan kata sandi, PIN perbankan, atau data rahasia sensitif di dalam pesan formulir kontak.
                         </div>
                     </div>
 
-                    <!-- Formulir Kontak Interaktif -->
-                    <div class="md:col-span-7">
-                        <form id="contact-form" class="space-y-4">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                    <span class="font-display font-bold text-base text-slate-900">My Dompet Gue</span>
-                    <p class="text-xs text-slate-500">Aplikasi Manajemen Keuangan Kantor & Bukti Kas PDF</p>
                 </div>
-                               
+            </div>
+        </section>
+
+    </main>
 
     <!-- Footer Lengkap dengan Navigasi Legal & Safe Area Bottom Spacer di Mobile -->
     <footer class="bg-white border-t border-slate-200/80 pt-8 mobile-bottom-spacer mt-10">
@@ -1263,21 +1257,6 @@
             lucide.createIcons();
         });
 
-        // Handler Formulir Hubungi Kami
-        document.getElementById('contact-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const name = document.getElementById('contact-name').value.trim();
-            const email = document.getElementById('contact-email').value.trim();
-            const message = document.getElementById('contact-message').value.trim();
-
-            if (!name || !email || !message) {
-                showToast('Mohon lengkapi nama, email, dan isi pesan Anda.', 'error');
-                return;
-            }
-
-            this.reset();
-            showToast(`Terima kasih ${name}! Pesan Anda telah diterima tim My Dompet Gue.`, 'success');
-        });
 
         // ==========================================
         // 3. HELPER FORMAT MATA UANG & TANGGAL
@@ -1312,7 +1291,23 @@
             return date.toLocaleDateString('id-ID', options);
         }
 
-       
+        function getCategoryMeta(type, categoryName) {
+            const list = CATEGORIES[type] || [];
+            return list.find(c => c.name === categoryName) || { name: categoryName, icon: 'tag', color: 'bg-slate-100 text-slate-700', hex: '#64748b' };
+        }
+
+        // ==========================================
+        // 4. PENYIMPANAN LOKAL (LOCALSTORAGE)
+        // ==========================================
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
+                localStorage.setItem(STORAGE_KEY_BUDGET, monthlyBudget.toString());
+            } catch (error) {
+                console.error('Gagal menyimpan ke LocalStorage:', error);
+                showToast('Gagal menyimpan data ke penyimpanan lokal.', 'error');
+            }
+        }
 
         function loadFromLocalStorage() {
             try {
