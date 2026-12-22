@@ -251,8 +251,8 @@
                     <!-- Header Struk -->
                     <div class="text-center space-y-0.5">
                         <div class="font-bold text-base tracking-widest uppercase">*** MY DOMPET GUE ***</div>
-                        <div class="text-[10px] font-semibold">BUKTI KAS KANTOR</div>
-                        <div class="text-[9.5px] text-gray-600">Laporan Petty Cash & Operasional</div>
+                        <div class="text-[10px] font-semibold" id="rcp-title">BUKTI KAS KANTOR</div>
+                        <div class="text-[9.5px] text-gray-600" id="rcp-subtitle">Laporan Petty Cash & Operasional</div>
                     </div>
 
                     <div class="receipt-divider"></div>
@@ -756,6 +756,22 @@
                 </div>
             </div>
 
+            <section aria-label="Gaji Karyawan" class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm">
+<h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Gaji Karyawan</h2>
+<p class="text-xs text-slate-500 mb-4">Gaji yang dibayar otomatis masuk ke pengeluaran. Data hanya tersimpan di browser ini.</p>
+<form id="salary-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+<label class="block text-xs font-semibold text-slate-500 space-y-1.5"><span>Nama karyawan</span><input id="salary-name" type="text" required maxlength="60" class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"></label>
+<label class="block text-xs font-semibold text-slate-500 space-y-1.5"><span>Bulan gaji</span><input id="salary-month" type="month" required class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"></label>
+<label class="block text-xs font-semibold text-slate-500 space-y-1.5"><span>Gaji pokok (Rp)</span><input id="salary-base" type="text" inputmode="numeric" oninput="formatRupiahInput(this); updateSalaryTotal()" required class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"></label>
+<label class="block text-xs font-semibold text-slate-500 space-y-1.5"><span>Tunjangan / bonus (Rp)</span><input id="salary-bonus" type="text" inputmode="numeric" oninput="formatRupiahInput(this); updateSalaryTotal()" class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"></label>
+<label class="block text-xs font-semibold text-slate-500 space-y-1.5"><span>Potongan (Rp)</span><input id="salary-cut" type="text" inputmode="numeric" oninput="formatRupiahInput(this); updateSalaryTotal()" class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"></label>
+<div class="text-xs font-semibold text-slate-500">Gaji diterima<div id="salary-total" class="font-display font-bold text-xl text-emerald-600 mt-2">Rp 0</div></div>
+<button type="submit" class="sm:col-span-3 min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl">Bayar &amp; Catat Gaji</button>
+<button type="button" onclick="openReceiptModal('gaji')" class="sm:col-span-3 min-h-[44px] text-emerald-700 bg-emerald-50 border border-emerald-200 font-semibold text-sm rounded-xl">Struk Gaji PDF</button>
+<p class="sm:col-span-3 text-xs text-slate-500">Isi bulan untuk struk bulan itu; isi juga nama untuk satu karyawan.</p>
+</form>
+</section>
+
             <!-- 6. Panduan Singkat & FAQ Keuangan (Konten Editorial Indeksabel untuk Kualitas Halaman) -->
             <section aria-label="Panduan Pengelolaan Keuangan" class="bg-white rounded-2xl p-5 sm:p-8 border border-slate-200/80 shadow-sm space-y-6 sm:space-y-8">
                 <div class="max-w-3xl">
@@ -1126,6 +1142,7 @@
 
         const CATEGORIES = {
             expense: [
+                { name: 'Gaji Karyawan', icon: 'banknote', color: 'bg-violet-100 text-violet-700', hex: '#8b5cf6' },
                 { name: 'ATK & Perlengkapan', icon: 'paperclip', color: 'bg-orange-100 text-orange-700', hex: '#f97316' },
                 { name: 'Konsumsi & Rapat', icon: 'coffee', color: 'bg-amber-100 text-amber-700', hex: '#f59e0b' },
                 { name: 'Operasional & Transport', icon: 'truck', color: 'bg-blue-100 text-blue-700', hex: '#3b82f6' },
@@ -1148,6 +1165,7 @@
         let monthlyBudget = 5000000;
         let cashflowChartInstance = null;
         let categoryChartInstance = null;
+        let receiptMode = 'kantor';
 
         // ==========================================
         // 2. INISIALISASI APLIKASI & HASH ROUTING
@@ -1832,8 +1850,17 @@
         // ==========================================
         // 11. PRATINJAU STRUK THERMAL & DOWNLOAD PDF
         // ==========================================
-        function openReceiptModal() {
-            const filtered = getFilteredTransactions();
+        function openReceiptModal(mode = 'kantor') {
+            receiptMode = mode;
+            const salary = mode === 'gaji';
+            let filtered = getFilteredTransactions().filter(t => t.category !== 'Gaji Karyawan');
+            if (salary) {
+                const month = document.getElementById('salary-month').value;
+                const name = document.getElementById('salary-name').value.trim().toLowerCase();
+                filtered = transactions.filter(t => t.category === 'Gaji Karyawan'
+                    && (!month || (t.period || t.date.slice(0, 7)) === month)
+                    && (!name || (t.pic || '').toLowerCase() === name));
+            }
             if (filtered.length === 0) {
                 showToast('Tidak ada transaksi untuk dicetak pada struk.', 'error');
                 return;
@@ -1877,10 +1904,11 @@
                 row.className = 'border-b border-dotted border-gray-300 pb-1.5 last:border-b-0 last:pb-0';
                 const metaParts = [formatTanggalIndo(tx.date), tx.division || 'Umum', tx.category];
                 if (tx.pic) metaParts.push(`PIC: ${tx.pic}`);
+                if (salary && tx.base) metaParts.push(`Pokok ${formatRupiah(tx.base)}`, `Tunjangan ${formatRupiah(tx.bonus)}`, `Potongan ${formatRupiah(tx.cut)}`);
                 row.innerHTML = `
                     <div class="font-semibold text-gray-900 uppercase break-words">${escapeHTML(tx.desc)}</div>
                     <div class="flex justify-between text-[9.5px] text-gray-600 mt-0.5 gap-2">
-                        <span class="truncate">${escapeHTML(metaParts.join(' • '))}</span>
+                        <span class="${salary ? 'break-words' : 'truncate'}">${escapeHTML(metaParts.join(' • '))}</span>
                         <span class="font-bold text-gray-900 shrink-0">${isIncome ? '+' : '-'}${formatRupiah(tx.amount).replace('Rp', '').trim()}</span>
                     </div>
                 `;
@@ -1907,6 +1935,17 @@
             document.getElementById('rcp-budget-limit').textContent = formatRupiah(monthlyBudget);
             document.getElementById('rcp-budget-used').textContent = `${formatRupiah(monthlyExpense)} (${pct}%)`;
             document.getElementById('rcp-budget-status').textContent = pct >= 100 ? 'MELEBIHI BATAS!' : (pct >= 75 ? 'WASPADA (>=75%)' : 'AMAN TERKENDALI');
+
+            document.getElementById('rcp-title').textContent = salary ? 'SLIP GAJI KARYAWAN' : 'BUKTI KAS KANTOR';
+            document.getElementById('rcp-subtitle').textContent = salary ? 'Bukti Pembayaran Gaji' : 'Laporan Petty Cash & Operasional';
+            const balanceRow = document.getElementById('rcp-final-balance');
+            balanceRow.previousElementSibling.textContent = salary ? 'TOTAL GAJI' : 'SISA SALDO AKHIR';
+            if (salary) {
+                balanceRow.textContent = formatRupiah(subExpense);
+                document.getElementById('rcp-filter-info').textContent = 'Gaji Karyawan';
+            }
+            document.getElementById('rcp-subtotal-income').parentElement.classList.toggle('hidden', salary);
+            document.getElementById('rcp-budget-limit').closest('.bg-gray-50').classList.toggle('hidden', salary);
 
             const modal = document.getElementById('receipt-modal');
             modal.classList.remove('hidden');
@@ -1937,7 +1976,7 @@
 
                 const now = new Date();
                 const dateSlug = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-                const filename = `My-Dompet-Gue-Kas-Kantor-${dateSlug}.pdf`;
+                const filename = `My-Dompet-Gue-${receiptMode === 'gaji' ? 'Slip-Gaji' : 'Kas-Kantor'}-${dateSlug}.pdf`;
 
                 const opt = {
                     margin: [3, 3, 3, 3],
@@ -2035,6 +2074,38 @@
                 setTimeout(() => toast.remove(), 300);
             }, 3000);
         }
+        // --- GAJI KARYAWAN ---
+        function salaryTotal() {
+            const n = id => parseRupiahString(document.getElementById(id).value);
+            return n('salary-base') + n('salary-bonus') - n('salary-cut');
+        }
+        function updateSalaryTotal() {
+            document.getElementById('salary-total').textContent = formatRupiah(salaryTotal());
+        }
+        document.getElementById('salary-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('salary-name').value.trim();
+            const month = document.getElementById('salary-month').value;
+            const amount = salaryTotal();
+            if (!name || !month || amount <= 0) {
+                showToast('Lengkapi nama, bulan, dan nominal gaji yang valid.', 'error');
+                return;
+            }
+            const label = new Date(month + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            const desc = `Gaji ${name} - ${label}`;
+            if (transactions.some(t => t.category === 'Gaji Karyawan' && t.desc.toLowerCase() === desc.toLowerCase())) {
+                showToast('Gaji karyawan ini untuk bulan tersebut sudah dicatat.', 'error');
+                return;
+            }
+            const now = new Date();
+            const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            transactions.unshift({ id: 'tx_' + Date.now(), type: 'expense', desc, division: 'Finance', pic: name, amount, category: 'Gaji Karyawan', date, period: month, base: parseRupiahString(document.getElementById('salary-base').value), bonus: parseRupiahString(document.getElementById('salary-bonus').value), cut: parseRupiahString(document.getElementById('salary-cut').value) });
+            transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+            saveToLocalStorage();
+            refreshAllUI();
+            updateSalaryTotal();
+            showToast('Gaji berhasil dicatat!', 'success');
+        });
     </script>
 </body>
 </html>
