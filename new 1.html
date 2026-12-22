@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="My Dompet Gue">
+    <meta name="theme-color" content="#10b981">
+    <title>My Dompet Gue — Manajemen Keuangan Kantor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter, Plus Jakarta Sans & JetBrains Mono (untuk Struk Thermal) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js untuk Visualisasi Data -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- html2pdf.js untuk Export Struk ke PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Optimasi Mobile Native (Android & iOS Safari/Chrome) */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        /* Safe Area Insets untuk Notch / Dynamic Island & Home Indicator */
+        .safe-pt {
+            padding-top: env(safe-area-inset-top, 0px);
+        }
+        .safe-pb {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .mobile-bottom-spacer {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+        }
+        @media (min-width: 768px) {
+            .mobile-bottom-spacer {
+                padding-bottom: 2rem;
+            }
+        }
+
+        /* Cegah auto-zoom pada iOS Safari saat input/select/textarea difokuskan (< 16px memicu zoom) */
+        @media screen and (max-width: 767px) {
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+        }
+
+        /* Sembunyikan scrollbar pada chip/menu horizontal mobile namun tetap bisa di-scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Kustomisasi Scrollbar & Animasi Halus */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Hilangkan panah default pada input number */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Styling Khusus Kertas Struk Thermal */
+        .thermal-paper {
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            background-color: #ffffff;
+            color: #111827;
+            width: 310px;
+            max-width: 100%;
+            box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.18);
+            position: relative;
+        }
+        .receipt-divider {
+            border-top: 1.5px dashed #4b5563;
+            margin: 10px 0;
+        }
+        .receipt-divider-double {
+            border-top: 3px double #111827;
+            margin: 10px 0;
+        }
+        /* Pola Barcode CSS */
+        .receipt-barcode {
+            height: 38px;
+            width: 82%;
+            margin: 0 auto;
+            background: repeating-linear-gradient(
+                to right,
+                #111827 0px, #111827 2px,
+                transparent 2px, transparent 4px,
+                #111827 4px, #111827 5px,
+                transparent 5px, transparent 8px,
+                #111827 8px, #111827 11px,
+                transparent 11px, transparent 13px,
+                #111827 13px, #111827 14px,
+                transparent 14px, transparent 17px
+            );
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-500 selection:text-white min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container (Responsif atas di mobile agar tidak tertutup bottom bar) -->
+    <div id="toast-container" class="fixed top-20 md:top-auto md:bottom-6 left-4 right-4 md:left-auto md:right-6 z-50 flex flex-col items-center md:items-end gap-2 pointer-events-none"></div>
+
+    <!-- Modal Konfirmasi Custom (Bottom sheet di Mobile, Centered di Desktop) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-sm sm:p-4 transition-opacity">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 shadow-2xl border border-slate-100 transform transition-all translate-y-4 sm:translate-y-0 sm:scale-95 opacity-0" id="confirm-modal-box">
+            <div class="w-10 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center gap-3 mb-3">
+                <div id="confirm-icon-bg" class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold font-display text-slate-900">Konfirmasi Tindakan</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            <div class="grid grid-cols-2 sm:flex sm:justify-end gap-3">
+                <button id="confirm-cancel-btn" class="min-h-[44px] px-4 py-2.5 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] rounded-xl transition-all">
+                    Batal
+                </button>
+                <button id="confirm-ok-btn" class="min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 active:scale-[0.98] rounded-xl shadow-sm transition-all">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Edit Anggaran Bulanan (Bottom sheet di Mobile) -->
+    <div id="budget-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-sm sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 shadow-2xl border border-slate-100">
+            <div class="w-10 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold font-display text-slate-900 flex items-center gap-2">
+                    <i data-lucide="target" class="w-5 h-5 text-emerald-600"></i>
+                    Atur Batas Anggaran Bulanan
+                </h3>
+                <button onclick="closeBudgetModal()" class="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-sm text-slate-500 mb-4">Tetapkan batas maksimal pengeluaran Anda dalam satu bulan agar keuangan tetap terkendali.</p>
+            <form id="budget-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Batas Anggaran (Rp)</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">Rp</span>
+                        <input type="text" id="budget-input" required placeholder="5.000.000" inputmode="numeric"
+                            class="w-full min-h-[48px] pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                            oninput="formatRupiahInput(this)">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeBudgetModal()" class="min-h-[44px] px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">Batal</button>
+                    <button type="submit" class="min-h-[44px] px-5 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition-colors">Simpan Anggaran</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Pratinjau & Download Struk Thermal PDF (Bottom sheet responsif di Mobile) -->
+    <div id="receipt-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/65 backdrop-blur-sm sm:p-4">
+        <div class="bg-slate-100 rounded-t-3xl sm:rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90dvh]">
+            <!-- Header Modal -->
+            <div class="bg-white px-5 py-3.5 sm:py-4 border-b border-slate-200 shrink-0">
+                <div class="w-10 h-1.5 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden"></div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Pratinjau Struk Laporan</h3>
+                            <p class="text-[11px] text-slate-500">Kertas Kasir Thermal (80mm) • Siap Unduh PDF</p>
+                        </div>
+                    </div>
+                    <button onclick="closeReceiptModal()" class="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors" aria-label="Tutup modal struk">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Area Pratinjau Kertas Struk (Scrollable dengan momentum iOS) -->
+            <div class="p-4 sm:p-6 overflow-y-auto flex justify-center bg-slate-200/70" style="-webkit-overflow-scrolling: touch;">
+                <!-- Kontainer yang akan dikonversi ke PDF -->
+                <div id="thermal-receipt-content" class="thermal-paper px-5 py-6 text-[11px] leading-relaxed select-text">
+                    <!-- Header Struk -->
+                    <div class="text-center space-y-0.5">
+                        <div class="font-bold text-base tracking-widest uppercase">*** MY DOMPET GUE ***</div>
+                        <div class="text-[10px] font-semibold">BUKTI KAS KANTOR</div>
+                        <div class="text-[9.5px] text-gray-600">Laporan Petty Cash & Operasional</div>
+                    </div>
+
+                    <div class="receipt-divider"></div>
+
+                    <!-- Metadata Struk -->
+                    <div class="text-[10px] space-y-0.5">
+                        <div class="flex justify-between">
+                            <span>TGL CETAK :</span>
+                            <span id="rcp-print-date">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>NO. STRUK :</span>
+                            <span id="rcp-id">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>FILTER    :</span>
+                            <span id="rcp-filter-info" class="text-right max-w-[165px] truncate">Semua Transaksi</span>
+                        </div>
+                    </div>
+
+                    <div class="receipt-divider"></div>
+
+                    <!-- Header Kolom Transaksi -->
+                    <div class="flex justify-between font-bold text-[10px] uppercase">
+                        <span>KETERANGAN</span>
+                        <span>NOMINAL (RP)</span>
+                    </div>
+                    <div class="receipt-divider"></div>
+
+                    <!-- Daftar Transaksi dalam Struk -->
+                    <div id="rcp-items-list" class="space-y-2 text-[10.5px]">
+                        <!-- Diisi otomatis via JavaScript -->
+                    </div>
+
+                    <div class="receipt-divider"></div>
+
+                    <!-- Ringkasan Subtotal & Saldo -->
+                    <div class="space-y-1 text-[10.5px]">
+                        <div class="flex justify-between">
+                            <span>JML TRANSAKSI</span>
+                            <span id="rcp-item-count">0 ITEM</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>TOTAL MASUK (+)</span>
+                            <span id="rcp-subtotal-income" class="font-semibold">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>TOTAL KELUAR (-)</span>
+                            <span id="rcp-subtotal-expense" class="font-semibold">Rp 0</span>
+                        </div>
+                    </div>
+
+                    <div class="receipt-divider-double"></div>
+
+                    <!-- Sisa Saldo Akhir -->
+                    <div class="flex justify-between items-center font-bold text-xs">
+                        <span>SISA SALDO AKHIR</span>
+                        <span id="rcp-final-balance">Rp 0</span>
+                    </div>
+
+                    <div class="receipt-divider"></div>
+
+                    <!-- Status Anggaran Bulanan -->
+                    <div class="text-[10px] space-y-0.5 bg-gray-50 p-2 border border-dashed border-gray-400">
+                        <div class="font-bold uppercase text-center mb-1">-- INFO ANGGARAN BULAN INI --</div>
+                        <div class="flex justify-between">
+                            <span>Batas Anggaran:</span>
+                            <span id="rcp-budget-limit">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Terpakai      :</span>
+                            <span id="rcp-budget-used">Rp 0 (0%)</span>
+                        </div>
+                        <div class="flex justify-between font-bold">
+                            <span>Status        :</span>
+                            <span id="rcp-budget-status">AMAN</span>
+                        </div>
+                    </div>
+
+                    <div class="receipt-divider"></div>
+
+                    <!-- Penutup & Barcode Ala Struk Kasir -->
+                    <div class="text-center space-y-2 pt-1">
+                        <div class="receipt-barcode"></div>
+                        <div id="rcp-barcode-text" class="text-[9px] tracking-[0.22em] text-gray-600">MDG-2026-000000</div>
+                        <div class="text-[10px] font-semibold pt-1">TERIMA KASIH TELAH MENCATAT!</div>
+                        <div class="text-[9.5px] text-gray-600 leading-tight">
+                            "Kelola uangmu dengan bijak,<br>masa depan cerah menantimu."
+                        </div>
+                        <div class="text-[9px] text-gray-400 pt-1">=== LAYANAN MANDIRI MY DOMPET GUE ===</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Modal & Tombol Download (Selalu Terlihat & Safe Area iOS) -->
+            <div class="bg-white px-4 sm:px-5 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0">
+                <span class="hidden sm:inline text-xs text-slate-500">Ukuran struk thermal 80mm (.pdf)</span>
+                <div class="grid grid-cols-3 sm:flex items-center gap-2 w-full sm:w-auto">
+                    <button type="button" onclick="closeReceiptModal()" class="col-span-1 min-h-[44px] px-3 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                        Tutup
+                    </button>
+                    <button type="button" id="download-pdf-btn" onclick="downloadReceiptPDF()" class="col-span-2 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] rounded-xl shadow-md shadow-emerald-600/20 transition-all">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        Download Struk (.PDF)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Navbar dengan Safe Area Top -->
+    <header class="bg-white/95 border-b border-slate-200/80 sticky top-0 z-30 backdrop-blur-md safe-pt">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <!-- Brand Logo -->
+            <a href="#beranda" onclick="navigateTo('beranda')" class="flex items-center gap-2.5 sm:gap-3 group shrink-0 min-h-[44px]">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-base sm:text-xl text-slate-900 tracking-tight leading-none">My Dompet Gue</h1>
+                    <p class="text-[11px] text-slate-500 font-medium mt-0.5">Manajemen Keuangan Kantor</p>
+                </div>
+            </a>
+
+            <!-- Navigasi Halaman Utama & Legal (Desktop) -->
+            <nav aria-label="Navigasi Utama" class="hidden lg:flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl">
+                <a href="#beranda" data-nav="beranda" onclick="navigateTo('beranda')" class="nav-link px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">Dashboard</a>
+                <a href="#tentang" data-nav="tentang" onclick="navigateTo('tentang')" class="nav-link px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">Tentang</a>
+                <a href="#privasi" data-nav="privasi" onclick="navigateTo('privasi')" class="nav-link px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">Privasi</a>
+                <a href="#ketentuan" data-nav="ketentuan" onclick="navigateTo('ketentuan')" class="nav-link px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">Ketentuan</a>
+                <a href="#kontak" data-nav="kontak" onclick="navigateTo('kontak')" class="nav-link px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">Kontak</a>
+            </nav>
+
+            <!-- Action Buttons (Ringkas di Mobile, Lengkap di Desktop) -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <button onclick="openReceiptModal()" class="hidden md:inline-flex min-h-[40px] items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-colors" title="Pratinjau & Download Struk PDF">
+                    <i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Cetak / Download Struk PDF</span>
+                </button>
+                <button onclick="promptLoadSampleData()" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 active:scale-95 rounded-xl transition-all" title="Isi dengan data transaksi contoh">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                    <span class="hidden sm:inline">Isi Data Contoh</span>
+                    <span class="sm:hidden text-xs font-semibold">Contoh</span>
+                </button>
+                <button onclick="promptResetData()" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 active:scale-95 rounded-xl transition-all" title="Hapus semua data">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Reset Data</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Sub-Navigasi Mobile & Tablet (Scroll horizontal halus tanpa scrollbar) -->
+        <div class="lg:hidden border-t border-slate-100 bg-slate-50/90 px-3 py-1.5 overflow-x-auto no-scrollbar">
+            <nav aria-label="Navigasi Mobile" class="flex items-center justify-start sm:justify-center gap-1 min-w-max">
+                <a href="#beranda" data-nav="beranda" onclick="navigateTo('beranda')" class="nav-link min-h-[36px] inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">Dashboard</a>
+                <a href="#tentang" data-nav="tentang" onclick="navigateTo('tentang')" class="nav-link min-h-[36px] inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">Tentang</a>
+                <a href="#privasi" data-nav="privasi" onclick="navigateTo('privasi')" class="nav-link min-h-[36px] inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">Privasi</a>
+                <a href="#ketentuan" data-nav="ketentuan" onclick="navigateTo('ketentuan')" class="nav-link min-h-[36px] inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">Ketentuan</a>
+                <a href="#kontak" data-nav="kontak" onclick="navigateTo('kontak')" class="nav-link min-h-[36px] inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">Kontak</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 1: DASHBOARD APLIKASI UTAMA (#beranda)             -->
+        <!-- ========================================================= -->
+        <div id="page-beranda" class="page-view space-y-5 sm:space-y-8">
+
+            <!-- 1. Ringkasan Keuangan (Mobile: Saldo Hero di atas + Pemasukan & Pengeluaran 2 kolom berdampingan) -->
+            <section aria-label="Ringkasan Keuangan" class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
+                <!-- Kartu Total Saldo (Span 2 kolom di HP agar menonjol seperti Mobile Banking) -->
+                <div class="col-span-2 md:col-span-1 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl p-5 sm:p-6 shadow-lg shadow-slate-900/10 relative overflow-hidden">
+                    <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-emerald-500/15 blur-xl pointer-events-none"></div>
+                    <div class="flex items-center justify-between mb-2.5 sm:mb-4 relative">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Saldo Kas Kantor Saat Ini</span>
+                        <div class="w-9 h-9 rounded-xl bg-white/10 text-emerald-400 flex items-center justify-center">
+                            <i data-lucide="wallet" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight mb-3 relative" id="total-balance">Rp 0</div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs relative">
+                        <span id="balance-status-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-medium">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Kondisi Aman
+                        </span>
+                        <span id="transaction-count-label" class="text-slate-300">0 transaksi tercatat</span>
+                    </div>
+                </div>
+
+                <!-- Kartu Total Kas Masuk / Dana Divisi (1 Kolom di HP) -->
+                <div class="col-span-1 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between mb-2.5 sm:mb-4">
+                        <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Kas Masuk / Divisi</span>
+                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="arrow-down-left" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                        </div>
+                    </div>
+                    <div class="font-display font-bold text-base sm:text-2xl lg:text-3xl text-emerald-600 tracking-tight mb-1.5 sm:mb-2 truncate" id="total-income">Rp 0</div>
+                    <p class="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                        <span class="truncate">Total dana masuk kantor</span>
+                    </p>
+                </div>
+
+                <!-- Kartu Total Pengeluaran Operasional (1 Kolom di HP) -->
+                <div class="col-span-1 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between mb-2.5 sm:mb-4">
+                        <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Pengeluaran Ops</span>
+                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="arrow-up-right" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                        </div>
+                    </div>
+                    <div class="font-display font-bold text-base sm:text-2xl lg:text-3xl text-rose-600 tracking-tight mb-1.5 sm:mb-2 truncate" id="total-expense">Rp 0</div>
+                    <p class="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                        <span class="truncate">Total biaya operasional</span>
+                    </p>
+                </div>
+            </section>
+
+            <!-- 5. Target Anggaran Operasional Bulanan (Progress Bar) -->
+            <section aria-label="Target Anggaran Operasional Bulanan" class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Anggaran Operasional Bulan Ini</h2>
+                            <span id="current-month-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600">Bulan Ini</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Pantau pengeluaran operasional & petty cash bulan berjalan agar tidak melebihi batas.</p>
+                    </div>
+                    <button onclick="openBudgetModal()" class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.99] rounded-xl transition-all">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                        Atur Anggaran Ops
+                    </button>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs sm:text-sm">
+                        <div>
+                            <span class="text-slate-500">Terpakai: </span>
+                            <span id="monthly-expense-text" class="font-bold text-slate-900">Rp 0</span>
+                            <span class="text-slate-400"> / </span>
+                            <span id="monthly-budget-text" class="font-semibold text-slate-700">Rp 5.000.000</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="budget-warning-text" class="text-xs font-semibold px-2 py-0.5 rounded-md hidden"></span>
+                            <span id="budget-percentage-text" class="font-display font-bold text-slate-900">0%</span>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar Container -->
+                    <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
+                        <div id="budget-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span>0% (Aman)</span>
+                        <span>75% (Waspada)</span>
+                        <span>100% (Maksimal)</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Grid Utama: Form Transaksi (Kiri) & Visualisasi Data + Riwayat (Kanan) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
+
+                <!-- 2. Formulir Tambah Transaksi (4 Kolom di Desktop, Target Scroll dari Bottom Nav di Mobile) -->
+                <div id="section-catat-transaksi" class="scroll-mt-24 lg:col-span-4 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm lg:sticky lg:top-24">
+                    <div class="flex items-center gap-2.5 mb-4 sm:mb-5">
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 leading-tight">Catat Transaksi</h2>
+                            <p class="text-[11px] text-slate-500">Tambah pemasukan atau pengeluaran baru</p>
+                        </div>
+                    </div>
+
+                    <form id="transaction-form" class="space-y-4">
+                        <!-- Toggle Jenis Transaksi (Target sentuh >= 44px) -->
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Jenis Transaksi</label>
+                            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="type" value="expense" class="peer sr-only" checked onchange="updateCategoryOptions()">
+                                    <div class="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-sm font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-rose-600 peer-checked:shadow-sm transition-all">
+                                        <i data-lucide="trending-down" class="w-4 h-4"></i>
+                                        Pengeluaran
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="type" value="income" class="peer sr-only" onchange="updateCategoryOptions()">
+                                    <div class="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-sm font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-emerald-600 peer-checked:shadow-sm transition-all">
+                                        <i data-lucide="trending-up" class="w-4 h-4"></i>
+                                        Pemasukan
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Nominal (Rp) - Diletakkan di atas deskripsi agar cepat diinput di HP -->
+                        <div>
+                            <label for="amount-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nominal (Rupiah)</label>
+                            <div class="relative">
+                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-base">Rp</span>
+                                <input type="text" id="amount-input" required placeholder="0" inputmode="numeric" pattern="[0-9.]*"
+                                    class="w-full min-h-[48px] pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                                    oninput="formatRupiahInput(this)">
+                            </div>
+                        </div>
+
+                        <!-- Judul / Deskripsi -->
+                        <div>
+                            <label for="desc-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Judul / Uraian Kas</label>
+                            <input type="text" id="desc-input" required placeholder="Contoh: Pembelian ATK, Konsumsi Rapat..."
+                                class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                        </div>
+
+                        <!-- Divisi / Departemen & PIC -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
+                            <div>
+                                <label for="division-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Divisi / Departemen</label>
+                                <div class="relative">
+                                    <select id="division-input"
+                                        class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 appearance-none focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                                        <option value="Umum">Umum</option>
+                                        <option value="Operasional">Operasional</option>
+                                        <option value="Finance">Finance</option>
+                                        <option value="Marketing">Marketing</option>
+                                        <option value="HR & GA">HR & GA</option>
+                                        <option value="IT">IT</option>
+                                    </select>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="pic-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">PIC / Penanggung Jawab (Opsional)</label>
+                                <input type="text" id="pic-input" placeholder="Contoh: Rina (GA), Budi (IT)"
+                                    class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                            </div>
+                        </div>
+
+                        <!-- Kategori & Tanggal -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
+                            <div>
+                                <label for="category-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Kategori</label>
+                                <div class="relative">
+                                    <select id="category-input" required
+                                        class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 appearance-none focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                                        <!-- Diisi otomatis via JS -->
+                                    </select>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="date-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tanggal</label>
+                                <input type="date" id="date-input" required
+                                    class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                            </div>
+                        </div>
+
+                        <!-- Tombol Submit -->
+                        <button type="submit" id="submit-btn"
+                            class="w-full min-h-[48px] py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 mt-2">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            Simpan Transaksi
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Kolom Kanan: Grafik Visualisasi & Daftar Riwayat Transaksi (8 Kolom di Desktop) -->
+                <div class="lg:col-span-8 space-y-5 sm:space-y-8">
+
+                    <!-- 3. Daftar Riwayat Transaksi (Ditempatkan di atas grafik pada layar HP agar langsung terlihat setelah mencatat) -->
+                    <section id="section-riwayat-transaksi" aria-label="Riwayat Transaksi" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <!-- Header & Kontrol Filter -->
+                        <div class="p-4 sm:p-6 border-b border-slate-100 space-y-3.5">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Riwayat Transaksi</h2>
+                                    <p class="text-xs text-slate-500">Daftar lengkap pemasukan dan pengeluaran Anda</p>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                                    <span id="filtered-count-badge" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600">
+                                        0 transaksi
+                                    </span>
+                                    <button onclick="openReceiptModal()" class="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200/80 rounded-xl transition-all">
+                                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                        Struk PDF
+                                    </button>
+                                </div>
+                            <!-- Bar Pencarian & Filter Kategori / Divisi -->
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3">
+                                <!-- Search Input -->
+                                <div class="sm:col-span-5 relative">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="search-input" placeholder="Cari uraian, PIC, divisi..." oninput="renderTransactions()"
+                                        class="w-full min-h-[44px] pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                                </div>
+
+                                <!-- Filter Divisi -->
+                                <div class="sm:col-span-2 relative">
+                                    <select id="filter-division" onchange="renderTransactions()"
+                                        class="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-700 appearance-none focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                                        <option value="all">Semua Divisi</option>
+                                        <option value="Umum">Umum</option>
+                                        <option value="Operasional">Operasional</option>
+                                        <option value="Finance">Finance</option>
+                                        <option value="Marketing">Marketing</option>
+                                        <option value="HR & GA">HR & GA</option>
+                                        <option value="IT">IT</option>
+                                    </select>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+
+                                <!-- Filter Jenis (Sinkron dengan chip di atas) -->
+                                <div class="hidden sm:block sm:col-span-2 relative">
+                                    <select id="filter-type" onchange="syncQuickTypeChips(); renderTransactions();"
+                                        class="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 appearance-none focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                                        <option value="all">Semua Jenis</option>
+                                        <option value="income">Kas Masuk (+)</option>
+                                        <option value="expense">Pengeluaran (-)</option>
+                                    </select>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+
+                                <!-- Filter Kategori -->
+                                <div class="sm:col-span-3 relative">
+                                    <select id="filter-category" onchange="renderTransactions()"
+                                        class="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-700 appearance-none focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                                        <option value="all">Semua Kategori</option>
+                                        <!-- Diisi otomatis via JS -->
+                                    </select>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- List Transaksi -->
+                        <div id="transaction-list" class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto" style="-webkit-overflow-scrolling: touch;">
+                            <!-- Item transaksi dirender di sini -->
+                        </div>
+
+                        <!-- State Kosong -->
+                        <div id="empty-state" class="hidden py-10 px-4 text-center">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                                <i data-lucide="receipt" class="w-7 h-7"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-slate-800 text-base mb-1">Belum ada transaksi ditemukan</h3>
+                            <p class="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mb-4">
+                                Mulai catat pemasukan atau pengeluaran Anda melalui formulir, atau muat data simulasi contoh.
+                            </p>
+                            <button onclick="loadSampleData(true)" class="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                Muat Data Contoh Sekarang
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- 4. Visualisasi Data (Grafik Interaktif) -->
+                    <section aria-label="Visualisasi Keuangan" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                        <!-- Grafik Perbandingan Pemasukan vs Pengeluaran -->
+                        <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="font-display font-bold text-base text-slate-900">Arus Kas Keseluruhan</h3>
+                                    <p class="text-xs text-slate-500">Perbandingan Pemasukan vs Pengeluaran</p>
+                                </div>
+                                <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                                    <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <div class="relative flex-grow min-h-[210px] flex items-center justify-center">
+                                <canvas id="cashflowChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Grafik Rincian Pengeluaran per Kategori -->
+                        <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="font-display font-bold text-base text-slate-900">Pengeluaran per Kategori</h3>
+                                    <p class="text-xs text-slate-500">Distribusi alokasi dana keluar</p>
+                                </div>
+                                <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                                    <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <div class="relative flex-grow min-h-[210px] flex items-center justify-center">
+                                <canvas id="categoryChart"></canvas>
+                                <div id="empty-chart-msg" class="hidden text-center text-xs text-slate-400">
+                                    Belum ada data pengeluaran untuk ditampilkan.
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+            </div>
+
+            <!-- 6. Panduan Singkat & FAQ Keuangan (Konten Editorial Indeksabel untuk Kualitas Halaman) -->
+            <section aria-label="Panduan Pengelolaan Keuangan" class="bg-white rounded-2xl p-5 sm:p-8 border border-slate-200/80 shadow-sm space-y-6 sm:space-y-8">
+                <div class="max-w-3xl">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 mb-3">
+                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                        Panduan Praktis & Edukasi Finansial
+                    </span>
+                    <h2 class="font-display font-bold text-lg sm:text-2xl text-slate-900">Cara Mengatur Kas Kantor & Petty Cash Agar Tertib Setiap Bulan</h2>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                        Pencatatan kas kantor yang rapi membantu tim finance, GA, dan pimpinan memantau alokasi dana divisi serta mempercepat proses rekonsiliasi. Dengan <strong class="text-slate-800">My Dompet Gue</strong>, Anda dapat memantau arus kas operasional, menyaring berdasarkan divisi/PIC, dan mengunduh bukti kas dalam format PDF.
+                    </p>
+                </div>
+
+                <!-- 3 Pilar Edukasi Anggaran Kantor -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                    <article class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                            <i data-lucide="pie-chart" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-base text-slate-900">Pemisahan Petty Cash & Divisi</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            Pisahkan dana kas kecil harian (ATK, konsumsi rapat, kurir) dari anggaran proyek atau tagihan rutin bulanan agar evaluasi per departemen lebih akurat.
+                        </p>
+                    </article>
+
+                    <article class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+                        <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                            <i data-lucide="shield" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-base text-slate-900">Kontrol Plafon Operasional</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            Tetapkan batas anggaran operasional bulanan pada panel di atas. Indikator warna otomatis mengingatkan saat pemakaian menyentuh <strong>75% (Waspada)</strong> atau <strong>100% (Melebihi Batas)</strong>.
+                        </p>
+                    </article>
+
+                    <article class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                            <i data-lucide="lock" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-base text-slate-900">Arsip Bukti Kas & Privasi Lokal</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            Data tersimpan lokal di browser perangkat Anda dan dapat diekspor menjadi <strong>Bukti Kas Kantor (.PDF)</strong> untuk lampiran rekap mingguan atau bulanan.
+                        </p>
+                    </article>
+                </div>
+
+                <!-- Pertanyaan Umum (FAQ) -->
+                <div class="border-t border-slate-100 pt-5 sm:pt-6">
+                    <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 mb-3.5">Pertanyaan yang Sering Diajukan (FAQ)</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+                        <div class="p-4 rounded-xl border border-slate-200/80 bg-white">
+                            <h4 class="font-semibold text-sm text-slate-900 mb-1">Apakah data keuangan saya aman dan rahasia?</h4>
+                    <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">1. Penafian Akuntansi & Audit (Disclaimer)</h3>
+                    <p>
+                        <strong>My Dompet Gue</strong> disediakan sebagai alat bantu pencatatan kas kantor dan petty cash mandiri. Layanan ini <strong>bukan merupakan sistem akuntansi resmi, jasa audit, maupun konsultan pajak berlisensi</strong>. Untuk pelaporan keuangan perusahaan yang diaudit, tetap lakukan verifikasi dan rekonsiliasi bersama tim akuntansi resmi.
+                    </p>
+                        </div>
+                        <div class="p-4 rounded-xl border border-slate-200/80 bg-white">
+                            <h4 class="font-semibold text-sm text-slate-900 mb-1">Bagaimana cara mencadangkan (backup) laporan bulanan?</h4>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Ketuk tombol <strong>Struk PDF</strong> di menu bawah atau di panel Riwayat Transaksi. Anda bisa memfilter kategori tertentu terlebih dahulu sebelum mengunduh struk PDF-nya.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 2: TENTANG KAMI (#tentang)                        -->
+        <!-- ========================================================= -->
+        <section id="page-tentang" class="page-view hidden max-w-4xl mx-auto space-y-6 fade-in" aria-label="Tentang Kami">
+            <div class="bg-white rounded-2xl p-5 sm:p-10 border border-slate-200/80 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 pb-5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 mb-3">
+                        <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                        Tentang Platform
+                    </span>
+                    <h2 class="font-display font-extrabold text-xl sm:text-3xl text-slate-900">Tentang My Dompet Gue</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1.5">Alat bantu manajemen keuangan pribadi yang ringan, transparan, dan mengutamakan privasi pengguna.</p>
+                </div>
+
+                <div class="space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed">
+                    <p>
+                        <strong>My Dompet Gue</strong> hadir untuk menjawab kebutuhan masyarakat Indonesia akan aplikasi pencatat keuangan pribadi yang praktis tanpa proses pendaftaran akun yang rumit, bebas sinkronisasi rekening bank yang berisiko, dan dapat diakses langsung dari peramban (browser) ponsel Android, iOS, maupun komputer.
+                    </p>
+                    <p>
+                        Banyak orang enggan mencatat pengeluaran harian karena aplikasi keuangan sering kali terlalu kompleks atau meminta izin akses data sensitif. Kami merancang <strong>My Dompet Gue</strong> dengan prinsip <em>local-first</em>: seluruh data transaksi Anda tetap berada sepenuhnya di perangkat Anda sendiri.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                        <h3 class="font-display font-bold text-base text-slate-900 mb-1.5 flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                            Filosofi Privasi Utama
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            Kami tidak mengumpulkan, menyimpan, atau memperjualbelikan catatan finansial pribadi Anda. Anda memegang kendali penuh untuk menambah, menyaring, maupun menghapus seluruh data kapan saja.
+                        </p>
+                    </div>
+                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                        <h3 class="font-display font-bold text-base text-slate-900 mb-1.5 flex items-center gap-2">
+                            <i data-lucide="printer" class="w-4 h-4 text-emerald-600"></i>
+                            Laporan Struk Thermal PDF
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            Dilengkapi fitur pratinjau dan ekspor laporan bergaya struk kasir thermal 80mm ke format PDF yang rapi sehingga mudah disimpan sebagai arsip atau dibagikan untuk keperluan pembukuan keluarga.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-xs text-slate-500">Dikelola oleh Tim Pengembang Independen <strong>My Dompet Gue</strong>.</p>
+                    <a href="#beranda" onclick="navigateTo('beranda')" class="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        Kembali ke Dashboard
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 3: KEBIJAKAN PRIVASI (#privasi)                   -->
+        <!-- ========================================================= -->
+        <section id="page-privasi" class="page-view hidden max-w-4xl mx-auto space-y-6 fade-in" aria-label="Kebijakan Privasi">
+            <div class="bg-white rounded-2xl p-5 sm:p-10 border border-slate-200/80 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 pb-5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700 mb-3">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                        Dokumen Legal & Transparansi Data
+                    </span>
+                    <h2 class="font-display font-extrabold text-xl sm:text-3xl text-slate-900">Kebijakan Privasi (Privacy Policy)</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1.5">Terakhir diperbarui: 22 Desember 2026</p>
+                </div>
+
+                <div class="space-y-5 text-sm text-slate-700 leading-relaxed">
+                    <p>
+                        Di <strong>My Dompet Gue</strong>, privasi pengunjung dan pengguna adalah prioritas utama kami. Dokumen Kebijakan Privasi ini menjelaskan jenis informasi yang dikumpulkan, bagaimana informasi tersebut disimpan, serta hak Anda terkait data tersebut saat menggunakan layanan kami.
+                    </p>
+
+                    <div class="space-y-2">
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">1. Penyimpanan Data Keuangan 100% Lokal (LocalStorage)</h3>
+                        <p>
+                            Seluruh catatan transaksi keuangan, deskripsi, nominal Rupiah, kategori, serta pengaturan batas anggaran bulanan yang Anda masukkan ke dalam aplikasi <strong>My Dompet Gue</strong> disimpan secara eksklusif di penyimpanan lokal peramban (<em>browser localStorage</em>) pada perangkat Anda sendiri.
+                        </p>
+                        <p>
+                            Kami <strong>tidak mengirimkan, mengunggah, maupun menyimpan</strong> data catatan keuangan Anda ke server eksternal atau basis data milik pengembang. Pembuatan file struk PDF juga diproses langsung di sisi klien (peramban Anda).
+                        </p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">2. Cookie & Mitra Periklanan Pihak Ketiga (Google AdSense)</h3>
+                        <p>
+                            Untuk menjaga layanan ini tetap gratis bagi seluruh pengguna, kami dapat menampilkan iklan melalui jaringan periklanan pihak ketiga seperti <strong>Google AdSense</strong>. Vendor pihak ketiga, termasuk Google, menggunakan cookie untuk menayangkan iklan berdasarkan kunjungan pengguna sebelumnya ke situs web ini atau situs web lain di internet.
+                        </p>
+                        <ul class="list-disc pl-5 space-y-1.5 text-slate-600">
+                            <li>Penggunaan <em>cookie</em> periklanan oleh Google memungkinkan Google dan mitranya menayangkan iklan yang relevan kepada pengguna berdasarkan kunjungan mereka ke situs kami dan/atau situs lain di internet.</li>
+                            <li>Pengguna dapat memilih untuk menonaktifkan iklan yang dipersonalisasi dengan mengunjungi halaman <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-semibold underline hover:text-emerald-800">Pengaturan Iklan Google (Google Ads Settings)</a>.</li>
+                            <li>Sebagai alternatif, Anda dapat menonaktifkan penggunaan cookie vendor pihak ketiga untuk iklan yang dipersonalisasi dengan mengunjungi <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-semibold underline hover:text-emerald-800">www.aboutads.info</a>.</li>
+                        </ul>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">3. File Log & Analitik Standar</h3>
+                        <p>
+                            Sebagaimana situs web standar pada umumnya, penyedia layanan hosting kami dapat mencatat file log teknis standar yang meliputi alamat Protokol Internet (IP), jenis peramban (browser), Penyedia Layanan Internet (ISP), cap tanggal dan waktu, serta halaman rujukan/keluar. Informasi ini tidak tertaut dengan catatan keuangan pribadi Anda dan hanya digunakan untuk analisis keamanan serta pemeliharaan performa situs.
+                        </p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">4. Hak Kontrol & Penghapusan Data Pengguna</h3>
+                        <p>
+                            Anda memiliki kendali penuh atas data yang tersimpan di perangkat Anda. Anda dapat menghapus seluruh catatan transaksi dan pengaturan anggaran kapan saja melalui tombol <strong>Reset</strong> di bilah navigasi atas, atau dengan membersihkan data situs (<em>Clear Site Data / LocalStorage</em>) pada pengaturan peramban Anda.
+                        </p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">5. Persetujuan</h3>
+                        <p>
+                            Dengan menggunakan situs web <strong>My Dompet Gue</strong>, Anda dengan ini menyetujui Kebijakan Privasi kami dan setuju dengan syarat-syaratnya. Jika Anda memiliki pertanyaan lebih lanjut, silakan hubungi kami melalui halaman <a href="#kontak" onclick="navigateTo('kontak')" class="text-emerald-700 font-semibold underline">Hubungi Kami</a>.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex justify-end">
+                    <a href="#beranda" onclick="navigateTo('beranda')" class="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        Kembali ke Dashboard
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 4: SYARAT & KETENTUAN (#ketentuan)                -->
+        <!-- ========================================================= -->
+        <section id="page-ketentuan" class="page-view hidden max-w-4xl mx-auto space-y-6 fade-in" aria-label="Syarat dan Ketentuan">
+            <div class="bg-white rounded-2xl p-5 sm:p-10 border border-slate-200/80 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 pb-5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-amber-50 text-amber-700 mb-3">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        Ketentuan Penggunaan Layanan
+                    </span>
+                    <h2 class="font-display font-extrabold text-xl sm:text-3xl text-slate-900">Syarat & Ketentuan (Terms of Service)</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1.5">Berlaku efektif sejak: 22 Desember 2026</p>
+                </div>
+
+                <div class="space-y-5 text-sm text-slate-700 leading-relaxed">
+                    <p>
+                        Selamat datang di <strong>My Dompet Gue</strong>. Dengan mengakses dan menggunakan situs web ini, Anda dianggap telah membaca, memahami, dan menyetujui untuk terikat oleh Syarat dan Ketentuan penggunaan berikut ini.
+                    </p>
+
+                    <div class="space-y-2">
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">1. Penafian Nasihat Keuangan (Disclaimer)</h3>
+                        <p>
+                            <strong>My Dompet Gue</strong> disediakan semata-mata sebagai alat bantu pencatatan arus kas mandiri dan edukasi pengelolaan anggaran pribadi. Layanan ini <strong>bukan merupakan penasihat keuangan, perencana investasi, akuntan publik, maupun konsultan pajak berlisensi</strong>. Segala keputusan finansial yang Anda ambil berdasarkan ringkasan atau grafik pada situs ini merupakan tanggung jawab Anda sepenuhnya.
+                        </p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">2. Batasan Tanggung Jawab Penyimpanan Lokal</h3>
+                        <p>
+                            Karena data transaksi disimpan pada <em>localStorage</em> peramban perangkat Anda tanpa pencadangan cloud otomatis, kami tidak bertanggung jawab atas hilangnya data akibat penghapusan <em>cache</em>/riwayat browser, kerusakan perangkat, penggunaan mode penyamaran (<em>Incognito/Private Mode</em>), atau reset pengaturan pabrik pada perangkat Anda. Pengguna sangat disarankan mengunduh laporan ke dalam format <strong>Struk PDF</strong> secara berkala sebagai arsip pribadi.
+                        </p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">3. Penggunaan yang Diperbolehkan</h3>
+                        <p>
+                            Anda diperbolehkan menggunakan <strong>My Dompet Gue</strong> untuk keperluan pencatatan keuangan pribadi, keluarga, maupun usaha mikro secara wajar. Anda dilarang menyalahgunakan situs ini untuk tindakan yang melanggar hukum, menyisipkan kode berbahaya, atau mengganggu ketersediaan layanan bagi pengguna lain.
+                        </p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">4. Hak Kekayaan Intelektual & Perubahan Layanan</h3>
+                        <p>
+                            Antarmuka, desain tata letak, kode sumber aplikasi, dan materi editorial pada <strong>My Dompet Gue</strong> dilindungi oleh ketentuan hak cipta yang berlaku. Kami berhak memperbarui fitur, tampilan, maupun isi Syarat & Ketentuan ini sewaktu-waktu tanpa pemberitahuan sebelumnya.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex justify-end">
+                    <a href="#beranda" onclick="navigateTo('beranda')" class="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        Kembali ke Dashboard
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 5: HUBUNGI KAMI (#kontak)                         -->
+        <!-- ========================================================= -->
+        <section id="page-kontak" class="page-view hidden max-w-4xl mx-auto space-y-6 fade-in" aria-label="Hubungi Kami">
+            <div class="bg-white rounded-2xl p-5 sm:p-10 border border-slate-200/80 shadow-sm space-y-6 sm:space-y-8">
+                <div class="border-b border-slate-100 pb-5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 mb-3">
+                        <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                        Dukungan & Masukan
+                    </span>
+                    <h2 class="font-display font-extrabold text-xl sm:text-3xl text-slate-900">Hubungi Kami</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1.5">Punya pertanyaan, laporan kendala teknis, saran fitur, atau pertanyaan terkait kebijakan? Kami siap mendengarkan.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8">
+                    <!-- Informasi Kontak Langsung -->
+                    <div class="md:col-span-5 space-y-3.5">
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1.5">
+                            <div class="flex items-center gap-2 text-emerald-700 font-semibold text-xs uppercase tracking-wider">
+                                <i data-lucide="at-sign" class="w-4 h-4"></i>
+                                Email Resmi Dukungan
+                            </div>
+                            <p class="font-semibold text-sm text-slate-900 select-all">halo@mydompetgue.id</p>
+                            <p class="text-xs text-slate-500">Estimasi balasan 1–2 hari kerja.</p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1.5">
+                            <div class="flex items-center gap-2 text-blue-700 font-semibold text-xs uppercase tracking-wider">
+                                <i data-lucide="clock" class="w-4 h-4"></i>
+                                Jam Operasional Tim
+                            </div>
+                            <p class="font-semibold text-sm text-slate-900">Senin – Jumat, 09.00 – 17.00 WIB</p>
+                            <p class="text-xs text-slate-500">Jakarta, Indonesia</p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-900 leading-relaxed">
+                            <strong>Catatan Privasi:</strong> Demi keamanan Anda, mohon jangan menyertakan kata sandi, PIN perbankan, atau data rahasia sensitif di dalam pesan formulir kontak.
+                        </div>
+                    </div>
+
+                    <!-- Formulir Kontak Interaktif -->
+                    <div class="md:col-span-7">
+                        <form id="contact-form" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                    <span class="font-display font-bold text-base text-slate-900">My Dompet Gue</span>
+                    <p class="text-xs text-slate-500">Aplikasi Manajemen Keuangan Kantor & Bukti Kas PDF</p>
+                </div>
+                                <div>
+                                    <label for="contact-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Alamat Email</label>
+                                    <input type="email" id="contact-email" required placeholder="nama@email.com"
+                                        class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="contact-subject" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Subjek Pesan</label>
+                                <select id="contact-subject" required
+                                    class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                                    <option value="Saran Fitur">Saran & Pengembangan Fitur</option>
+                                    <option value="Kendala Teknis">Laporan Kendala Teknis / Bug</option>
+                                    <option value="Pertanyaan Privasi & Legal">Pertanyaan Kebijakan Privasi / Legal</option>
+                                    <option value="Kerja Sama">Kerja Sama & Pertanyaan Umum</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="contact-message" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Isi Pesan</label>
+                                <textarea id="contact-message" rows="4" required placeholder="Tuliskan pesan atau masukan Anda secara jelas..."
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all resize-none"></textarea>
+                            </div>
+
+                            <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                                <a href="#beranda" onclick="navigateTo('beranda')" class="min-h-[44px] inline-flex items-center justify-center text-xs font-semibold text-slate-500 hover:text-slate-800">
+                                    ← Kembali ke Dashboard
+                                </a>
+                                <button type="submit" class="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-colors">
+                                    <i data-lucide="send" class="w-4 h-4"></i>
+                                    Kirim Pesan
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Lengkap dengan Navigasi Legal & Safe Area Bottom Spacer di Mobile -->
+    <footer class="bg-white border-t border-slate-200/80 pt-8 mobile-bottom-spacer mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <span class="font-display font-bold text-base text-slate-900">My Dompet Gue</span>
+                        <p class="text-xs text-slate-500">Aplikasi Manajemen Keuangan Pribadi & Struk Laporan PDF</p>
+                    </div>
+                </div>
+
+                <!-- Tautan Halaman Wajib (Selalu Terlihat di Semua Halaman) -->
+                <nav aria-label="Navigasi Footer" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm font-medium text-slate-600">
+                    <a href="#beranda" onclick="navigateTo('beranda')" class="min-h-[36px] inline-flex items-center hover:text-emerald-600 transition-colors">Dashboard</a>
+                    <a href="#tentang" onclick="navigateTo('tentang')" class="min-h-[36px] inline-flex items-center hover:text-emerald-600 transition-colors">Tentang Kami</a>
+                    <a href="#privasi" onclick="navigateTo('privasi')" class="min-h-[36px] inline-flex items-center hover:text-emerald-600 transition-colors">Kebijakan Privasi</a>
+                    <a href="#ketentuan" onclick="navigateTo('ketentuan')" class="min-h-[36px] inline-flex items-center hover:text-emerald-600 transition-colors">Syarat & Ketentuan</a>
+                    <a href="#kontak" onclick="navigateTo('kontak')" class="min-h-[36px] inline-flex items-center hover:text-emerald-600 transition-colors">Hubungi Kami</a>
+                </nav>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
+                <p>© 2026 <span class="font-semibold text-slate-700">My Dompet Gue</span>. Hak Cipta Dilindungi.</p>
+                <p class="flex items-center justify-center gap-1.5">
+                    <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    Data transaksi tersimpan 100% secara lokal di browser Anda.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Mobile Bottom Navigation Bar (Thumb-Friendly untuk Android & iOS) -->
+    <nav aria-label="Navigasi Bawah Mobile" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] safe-pb">
+        <div class="grid grid-cols-5 items-center h-16 px-1">
+            <!-- Tab 1: Beranda -->
+            <button type="button" onclick="navigateTo('beranda')" data-bottom-nav="beranda" class="bottom-nav-btn flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-emerald-600">
+                <i data-lucide="home" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Beranda</span>
+            </button>
+
+            <!-- Tab 2: Riwayat -->
+            <button type="button" onclick="scrollToSection('section-riwayat-transaksi')" class="bottom-nav-btn flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-slate-500 hover:text-slate-900">
+                <i data-lucide="list-ordered" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Riwayat</span>
+            </button>
+
+            <!-- Tab 3: FAB Catat Transaksi (+) -->
+            <div class="flex items-center justify-center">
+                <button type="button" onclick="focusQuickAddTransaction()" aria-label="Catat Transaksi Baru"
+                    class="-mt-5 w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/35 flex items-center justify-center active:scale-95 transition-transform border-4 border-white">
+                    <i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i>
+                </button>
+            </div>
+
+            <!-- Tab 4: Struk PDF -->
+            <button type="button" onclick="openReceiptModal()" class="bottom-nav-btn flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-slate-500 hover:text-slate-900">
+                <i data-lucide="receipt" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Struk PDF</span>
+            </button>
+
+            <!-- Tab 5: Info / Legal -->
+            <button type="button" onclick="navigateTo('tentang')" data-bottom-nav="info" class="bottom-nav-btn flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-slate-500 hover:text-slate-900">
+                <i data-lucide="info" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Info</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Script Aplikasi Utama -->
+    <script>
+        // ==========================================
+        // 1. KONFIGURASI & STATE APLIKASI
+        // ==========================================
+        const STORAGE_KEY_TX = 'dompetku_office_transactions_v1';
+        const STORAGE_KEY_BUDGET = 'dompetku_office_monthly_budget_v1';
+
+        const CATEGORIES = {
+            expense: [
+                { name: 'ATK & Perlengkapan', icon: 'paperclip', color: 'bg-orange-100 text-orange-700', hex: '#f97316' },
+                { name: 'Konsumsi & Rapat', icon: 'coffee', color: 'bg-amber-100 text-amber-700', hex: '#f59e0b' },
+                { name: 'Operasional & Transport', icon: 'truck', color: 'bg-blue-100 text-blue-700', hex: '#3b82f6' },
+                { name: 'Software & Langganan', icon: 'cpu', color: 'bg-indigo-100 text-indigo-700', hex: '#6366f1' },
+                { name: 'Utilitas (Listrik/Internet)', icon: 'wifi', color: 'bg-cyan-100 text-cyan-700', hex: '#06b6d4' },
+                { name: 'Kebersihan & Pantry', icon: 'sparkles', color: 'bg-teal-100 text-teal-700', hex: '#14b8a6' },
+                { name: 'Perawatan Kantor', icon: 'wrench', color: 'bg-rose-100 text-rose-700', hex: '#f43f5e' },
+                { name: 'Lainnya', icon: 'more-horizontal', color: 'bg-slate-100 text-slate-700', hex: '#64748b' }
+            ],
+            income: [
+                { name: 'Dana Operasional', icon: 'building-2', color: 'bg-emerald-100 text-emerald-700', hex: '#10b981' },
+                { name: 'Reimbursement Cair', icon: 'rotate-ccw', color: 'bg-teal-100 text-teal-700', hex: '#14b8a6' },
+                { name: 'Kas Divisi', icon: 'users', color: 'bg-sky-100 text-sky-700', hex: '#0ea5e9' },
+                { name: 'Pendapatan Klien', icon: 'briefcase', color: 'bg-lime-100 text-lime-700', hex: '#84cc16' },
+                { name: 'Lainnya', icon: 'plus-circle', color: 'bg-slate-100 text-slate-700', hex: '#64748b' }
+            ]
+        };
+
+        let transactions = [];
+        let monthlyBudget = 5000000;
+        let cashflowChartInstance = null;
+        let categoryChartInstance = null;
+
+        // ==========================================
+        // 2. INISIALISASI APLIKASI & HASH ROUTING
+        // ==========================================
+        const VALID_PAGES = ['beranda', 'tentang', 'privasi', 'ketentuan', 'kontak'];
+
+        function navigateTo(pageId, skipScrollTop = false) {
+            const target = VALID_PAGES.includes(pageId) ? pageId : 'beranda';
+
+            // Sembunyikan semua halaman & tampilkan halaman aktif
+            document.querySelectorAll('.page-view').forEach(section => {
+                section.classList.add('hidden');
+            });
+            const activeSection = document.getElementById(`page-${target}`);
+            if (activeSection) {
+                activeSection.classList.remove('hidden');
+            }
+
+            // Perbarui status aktif pada seluruh tautan navigasi atas (Desktop & Mobile)
+            document.querySelectorAll('.nav-link').forEach(link => {
+                const isMatch = link.getAttribute('data-nav') === target;
+                link.classList.remove('bg-white', 'text-slate-900', 'shadow-sm', 'text-slate-600', 'hover:text-slate-900');
+                if (isMatch) {
+                    link.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                } else {
+                    link.classList.add('text-slate-600', 'hover:text-slate-900');
+                }
+            });
+
+            // Perbarui status aktif pada Mobile Bottom Nav
+            document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
+                const navType = btn.getAttribute('data-bottom-nav');
+                if (!navType) return;
+                const isActive = (navType === 'beranda' && target === 'beranda') || (navType === 'info' && target !== 'beranda');
+                btn.classList.toggle('text-emerald-600', isActive);
+                btn.classList.toggle('text-slate-500', !isActive);
+            });
+
+            // Jika kembali ke beranda, pastikan grafik ter-render proporsional
+            if (target === 'beranda') {
+                setTimeout(() => {
+                    if (cashflowChartInstance) cashflowChartInstance.resize();
+                    if (categoryChartInstance) categoryChartInstance.resize();
+                }, 50);
+            }
+
+            if (!skipScrollTop) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            lucide.createIcons();
+        }
+
+        // Helper Navigasi Mobile: Scroll ke section tertentu di Beranda
+        function scrollToSection(sectionId) {
+            navigateTo('beranda', true);
+            setTimeout(() => {
+                const el = document.getElementById(sectionId);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }, 60);
+        }
+
+        // Helper Mobile FAB (+): Scroll ke form transaksi dan fokus ke input nominal
+        function focusQuickAddTransaction() {
+            navigateTo('beranda', true);
+            setTimeout(() => {
+                const formCard = document.getElementById('section-catat-transaksi');
+                const amountInput = document.getElementById('amount-input');
+                if (formCard) {
+                    formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                if (amountInput) {
+                    setTimeout(() => amountInput.focus(), 320);
+                }
+            }, 60);
+        }
+
+        function handleHashChange() {
+            const hash = window.location.hash.replace('#', '').toLowerCase();
+            navigateTo(hash || 'beranda');
+        }
+
+        window.addEventListener('hashchange', handleHashChange);
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // Set tanggal hari ini pada input date
+            document.getElementById('date-input').valueAsDate = new Date();
+            
+            // Set badge nama bulan berjalan
+            const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            const now = new Date();
+            document.getElementById('current-month-badge').textContent = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+
+            // Isi dropdown kategori
+            updateCategoryOptions();
+            populateFilterCategories();
+
+            // Muat data dari LocalStorage
+            loadFromLocalStorage();
+
+            // Render seluruh tampilan
+            refreshAllUI();
+
+            // Aktifkan halaman sesuai URL hash saat ini
+            handleHashChange();
+            lucide.createIcons();
+        });
+
+        // Handler Formulir Hubungi Kami
+        document.getElementById('contact-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('contact-name').value.trim();
+            const email = document.getElementById('contact-email').value.trim();
+            const message = document.getElementById('contact-message').value.trim();
+
+            if (!name || !email || !message) {
+                showToast('Mohon lengkapi nama, email, dan isi pesan Anda.', 'error');
+                return;
+            }
+
+            this.reset();
+            showToast(`Terima kasih ${name}! Pesan Anda telah diterima tim My Dompet Gue.`, 'success');
+        });
+
+        // ==========================================
+        // 3. HELPER FORMAT MATA UANG & TANGGAL
+        // ==========================================
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(angka);
+        }
+
+        // Format input text menjadi ribuan bertitik saat diketik
+        function formatRupiahInput(input) {
+            let value = input.value.replace(/[^0-9]/g, '');
+            if (value === '') {
+                input.value = '';
+                return;
+            }
+            input.value = parseInt(value, 10).toLocaleString('id-ID');
+        }
+
+        function parseRupiahString(str) {
+            const clean = str.replace(/[^0-9]/g, '');
+            return clean ? parseInt(clean, 10) : 0;
+        }
+
+        function formatTanggalIndo(dateString) {
+            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+            const date = new Date(dateString + 'T00:00:00');
+            return date.toLocaleDateString('id-ID', options);
+        }
+
+        function getCategoryMeta(type, categoryName) {
+            const list = CATEGORIES[type] || [];
+            return list.find(c => c.name === categoryName) || { name: categoryName, icon: 'tag', color: 'bg-slate-100 text-slate-700', hex: '#64748b' };
+        }
+
+        // ==========================================
+        // 4. PENYIMPANAN LOKAL (LOCALSTORAGE)
+        // ==========================================
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
+                localStorage.setItem(STORAGE_KEY_BUDGET, monthlyBudget.toString());
+            } catch (error) {
+                console.error('Gagal menyimpan ke LocalStorage:', error);
+                showToast('Gagal menyimpan data ke penyimpanan lokal.', 'error');
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const savedTx = localStorage.getItem(STORAGE_KEY_TX);
+                const savedBudget = localStorage.getItem(STORAGE_KEY_BUDGET);
+
+                if (savedBudget) {
+                    monthlyBudget = parseInt(savedBudget, 10) || 5000000;
+                }
+
+                if (savedTx !== null) {
+                    transactions = JSON.parse(savedTx);
+                } else {
+                    // Pertama kali dibuka: muat data contoh agar pengguna langsung melihat visualisasi
+                    loadSampleData(false);
+                }
+            } catch (error) {
+                console.error('Gagal memuat data:', error);
+                transactions = [];
+            }
+        }
+
+        // ==========================================
+        // 5. MANAJEMEN TRANSAKSI (CRUD)
+        // ==========================================
+        function updateCategoryOptions() {
+            const type = document.querySelector('input[name="type"]:checked').value;
+            const select = document.getElementById('category-input');
+            select.innerHTML = '';
+
+            CATEGORIES[type].forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat.name;
+                opt.textContent = cat.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function populateFilterCategories() {
+            const select = document.getElementById('filter-category');
+            const allCats = new Set([
+                ...CATEGORIES.income.map(c => c.name),
+                ...CATEGORIES.expense.map(c => c.name)
+            ]);
+
+            allCats.forEach(catName => {
+                const opt = document.createElement('option');
+                opt.value = catName;
+                opt.textContent = catName;
+                select.appendChild(opt);
+            });
+        }
+
+        document.getElementById('transaction-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const type = document.querySelector('input[name="type"]:checked').value;
+            const desc = document.getElementById('desc-input').value.trim();
+            const division = document.getElementById('division-input').value || 'Umum';
+            const pic = document.getElementById('pic-input').value.trim();
+            const amount = parseRupiahString(document.getElementById('amount-input').value);
+            const category = document.getElementById('category-input').value;
+            const date = document.getElementById('date-input').value;
+
+            if (!desc || amount <= 0 || !date) {
+                showToast('Mohon lengkapi uraian kas dan nominal yang valid.', 'error');
+                return;
+            }
+
+            const newTx = {
+                id: 'tx_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                type,
+                desc,
+                division,
+                pic,
+                amount,
+                category,
+                date
+            };
+
+            transactions.unshift(newTx);
+            transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            saveToLocalStorage();
+            refreshAllUI();
+
+            document.getElementById('desc-input').value = '';
+            document.getElementById('pic-input').value = '';
+            document.getElementById('amount-input').value = '';
+
+            if (document.activeElement) {
+                document.activeElement.blur();
+            }
+
+            showToast(`${type === 'income' ? 'Kas masuk' : 'Pengeluaran operasional'} berhasil dicatat!`, 'success');
+        });
+
+        function deleteTransaction(id) {
+            showConfirmModal(
+                'Hapus Transaksi?',
+                'Transaksi ini akan dihapus permanen dari daftar riwayat dan saldo akan dihitung ulang.',
+                () => {
+                    transactions = transactions.filter(t => t.id !== id);
+                    saveToLocalStorage();
+                    refreshAllUI();
+                    showToast('Transaksi berhasil dihapus.', 'info');
+                }
+            );
+        }
+
+        // ==========================================
+        // 6. PERHITUNGAN & PEMBARUAN UI DASHBOARD
+        // ==========================================
+        function refreshAllUI() {
+            updateSummaryCards();
+            updateBudgetProgress();
+            renderTransactions();
+            updateCharts();
+            lucide.createIcons();
+        }
+
+        function updateSummaryCards() {
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            transactions.forEach(tx => {
+                if (tx.type === 'income') totalIncome += tx.amount;
+                else totalExpense += tx.amount;
+            });
+
+            const balance = totalIncome - totalExpense;
+
+            document.getElementById('total-balance').textContent = formatRupiah(balance);
+            document.getElementById('total-income').textContent = formatRupiah(totalIncome);
+            document.getElementById('total-expense').textContent = formatRupiah(totalExpense);
+            document.getElementById('transaction-count-label').textContent = `${transactions.length} transaksi tercatat`;
+
+            const badge = document.getElementById('balance-status-badge');
+            if (balance < 0) {
+                badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 font-medium';
+                badge.innerHTML = '<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Defisit Saldo';
+            } else if (balance === 0 && transactions.length === 0) {
+                badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-500/20 text-slate-300 font-medium';
+                badge.innerHTML = '<i data-lucide="minus-circle" class="w-3.5 h-3.5"></i> Belum Ada Data';
+            } else {
+                badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-medium';
+                badge.innerHTML = '<i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Kondisi Aman';
+            }
+        }
+
+        // ==========================================
+        // 7. TARGET ANGGARAN BULANAN
+        // ==========================================
+        function updateBudgetProgress() {
+            const now = new Date();
+            const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+            // Hitung pengeluaran khusus bulan berjalan
+            const monthlyExpense = transactions
+                .filter(tx => tx.type === 'expense' && tx.date.startsWith(currentYearMonth))
+                .reduce((sum, tx) => sum + tx.amount, 0);
+
+            const percentage = monthlyBudget > 0 ? Math.round((monthlyExpense / monthlyBudget) * 100) : 0;
+            const cappedWidth = Math.min(percentage, 100);
+
+            document.getElementById('monthly-expense-text').textContent = formatRupiah(monthlyExpense);
+            document.getElementById('monthly-budget-text').textContent = formatRupiah(monthlyBudget);
+            document.getElementById('budget-percentage-text').textContent = `${percentage}%`;
+
+            const progressBar = document.getElementById('budget-progress-bar');
+            const warningBadge = document.getElementById('budget-warning-text');
+
+            progressBar.style.width = `${cappedWidth}%`;
+
+            // Ubah warna progress bar berdasarkan persentase
+            progressBar.classList.remove('bg-emerald-500', 'bg-amber-500', 'bg-rose-600');
+            warningBadge.classList.remove('hidden', 'bg-amber-100', 'text-amber-800', 'bg-rose-100', 'text-rose-700');
+
+            if (percentage >= 100) {
+                progressBar.classList.add('bg-rose-600');
+                warningBadge.classList.add('bg-rose-100', 'text-rose-700');
+                warningBadge.textContent = 'Melebihi Batas!';
+            } else if (percentage >= 75) {
+                progressBar.classList.add('bg-amber-500');
+                warningBadge.classList.add('bg-amber-100', 'text-amber-800');
+                warningBadge.textContent = 'Mendekati Batas';
+            } else {
+                progressBar.classList.add('bg-emerald-500');
+                warningBadge.classList.add('hidden');
+            }
+        }
+
+        function openBudgetModal() {
+            const modal = document.getElementById('budget-modal');
+            const input = document.getElementById('budget-input');
+            input.value = monthlyBudget.toLocaleString('id-ID');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeBudgetModal() {
+            const modal = document.getElementById('budget-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('budget-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const newBudget = parseRupiahString(document.getElementById('budget-input').value);
+            if (newBudget <= 0) {
+                showToast('Batas anggaran harus lebih besar dari Rp 0.', 'error');
+                return;
+            }
+            monthlyBudget = newBudget;
+            saveToLocalStorage();
+            updateBudgetProgress();
+            closeBudgetModal();
+            showToast('Batas anggaran bulanan diperbarui!', 'success');
+        });
+
+        // ==========================================
+        // 8. RENDER RIWAYAT TRANSAKSI & FILTER
+        // ==========================================
+        function setQuickTypeFilter(type) {
+            const select = document.getElementById('filter-type');
+            select.value = type;
+            syncQuickTypeChips();
+            renderTransactions();
+        }
+
+        function syncQuickTypeChips() {
+            const currentVal = document.getElementById('filter-type').value;
+            document.querySelectorAll('.quick-type-chip').forEach(chip => {
+                const isSelected = chip.getAttribute('data-quick-type') === currentVal;
+                chip.classList.remove('bg-slate-900', 'text-white', 'bg-slate-100', 'text-slate-600');
+                if (isSelected) {
+                    chip.classList.add('bg-slate-900', 'text-white');
+                } else {
+                    chip.classList.add('bg-slate-100', 'text-slate-600');
+                }
+            });
+        }
+
+        function getFilteredTransactions() {
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+            const filterType = document.getElementById('filter-type').value;
+            const filterCategory = document.getElementById('filter-category').value;
+            const filterDivision = document.getElementById('filter-division').value;
+
+            return transactions.filter(tx => {
+                const divName = (tx.division || 'Umum').toLowerCase();
+                const picName = (tx.pic || '').toLowerCase();
+                const matchSearch = tx.desc.toLowerCase().includes(searchQuery)
+                    || tx.category.toLowerCase().includes(searchQuery)
+                    || divName.includes(searchQuery)
+                    || picName.includes(searchQuery);
+                const matchType = filterType === 'all' || tx.type === filterType;
+                const matchCat = filterCategory === 'all' || tx.category === filterCategory;
+                const matchDiv = filterDivision === 'all' || (tx.division || 'Umum') === filterDivision;
+                return matchSearch && matchType && matchCat && matchDiv;
+            });
+        }
+
+        function renderTransactions() {
+            const listContainer = document.getElementById('transaction-list');
+            const emptyState = document.getElementById('empty-state');
+            const countBadge = document.getElementById('filtered-count-badge');
+
+            const filtered = getFilteredTransactions();
+
+            countBadge.textContent = `${filtered.length} transaksi`;
+            listContainer.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(tx => {
+                const isIncome = tx.type === 'income';
+                const catMeta = getCategoryMeta(tx.type, tx.category);
+
+                const item = document.createElement('div');
+                item.className = 'p-3.5 sm:px-6 sm:py-4 hover:bg-slate-50/90 active:bg-slate-50 transition-colors flex items-center justify-between gap-2.5 sm:gap-3 group fade-in';
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl ${catMeta.color} flex items-center justify-center shrink-0">
+                            <i data-lucide="${catMeta.icon}" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-sm sm:text-base text-slate-900 truncate">${escapeHTML(tx.desc)}</p>
+                            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-1">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] sm:text-[11px] font-medium ${catMeta.color}">
+                                    ${escapeHTML(tx.category)}
+                                </span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] sm:text-[11px] font-medium bg-slate-100 text-slate-700">
+                                    ${escapeHTML(tx.division || 'Umum')}
+                                </span>
+                                ${tx.pic ? `<span class="text-[11px] text-slate-500">PIC: ${escapeHTML(tx.pic)}</span>` : ''}
+                                <span class="text-[11px] sm:text-xs text-slate-400 flex items-center gap-1">
+                                    <i data-lucide="calendar" class="w-3 h-3"></i>
+                                    ${formatTanggalIndo(tx.date)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                        <span class="font-display font-bold text-xs sm:text-base text-right ${isIncome ? 'text-emerald-600' : 'text-rose-600'}">
+                            ${isIncome ? '+' : '-'} ${formatRupiah(tx.amount)}
+                        </span>
+                        <button onclick="deleteTransaction('${tx.id}')" 
+                            class="min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-rose-600 active:text-rose-600 hover:bg-rose-50 active:bg-rose-50 rounded-xl transition-colors sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                            title="Hapus transaksi" aria-label="Hapus transaksi ${escapeHTML(tx.desc)}">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                listContainer.appendChild(item);
+            });
+
+            lucide.createIcons();
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        // ==========================================
+        // 9. VISUALISASI DATA (CHART.JS)
+        // ==========================================
+        function updateCharts() {
+            // 1. Data Grafik Bar: Pemasukan vs Pengeluaran
+            let totalIncome = 0;
+            let totalExpense = 0;
+            const expenseByCategory = {};
+
+            transactions.forEach(tx => {
+                if (tx.type === 'income') {
+                    totalIncome += tx.amount;
+                } else {
+                    totalExpense += tx.amount;
+                    expenseByCategory[tx.category] = (expenseByCategory[tx.category] || 0) + tx.amount;
+                }
+            });
+
+            const ctxCashflow = document.getElementById('cashflowChart').getContext('2d');
+            if (cashflowChartInstance) cashflowChartInstance.destroy();
+
+            cashflowChartInstance = new Chart(ctxCashflow, {
+                type: 'bar',
+                data: {
+                    labels: ['Pemasukan', 'Pengeluaran'],
+                    datasets: [{
+                        label: 'Total (Rp)',
+                        data: [totalIncome, totalExpense],
+                        backgroundColor: ['#10b981', '#f43f5e'],
+                        borderRadius: 10,
+                        barThickness: 44
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ' ' + formatRupiah(ctx.raw)
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 11, family: 'Inter' },
+                                callback: value => {
+                                    if (value >= 1000000) return 'Rp ' + (value / 1000000).toFixed(1) + 'jt';
+                                    if (value >= 1000) return 'Rp ' + (value / 1000).toFixed(0) + 'rb';
+                                    return 'Rp ' + value;
+                                }
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 12, weight: '600', family: 'Inter' } }
+                        }
+                    }
+                }
+            });
+
+            // 2. Data Grafik Doughnut: Pengeluaran per Kategori
+            const catLabels = Object.keys(expenseByCategory);
+            const catValues = Object.values(expenseByCategory);
+            const catColors = catLabels.map(name => getCategoryMeta('expense', name).hex);
+
+            const canvasCat = document.getElementById('categoryChart');
+            const emptyMsg = document.getElementById('empty-chart-msg');
+            const isMobileScreen = window.innerWidth < 640;
+
+            if (categoryChartInstance) categoryChartInstance.destroy();
+
+            if (catLabels.length === 0) {
+                canvasCat.classList.add('hidden');
+                emptyMsg.classList.remove('hidden');
+            } else {
+                canvasCat.classList.remove('hidden');
+                emptyMsg.classList.add('hidden');
+
+                categoryChartInstance = new Chart(canvasCat.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: catLabels,
+                        datasets: [{
+                            data: catValues,
+                            backgroundColor: catColors,
+                            borderWidth: 2,
+                            borderColor: '#ffffff',
+                            hoverOffset: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: {
+                                position: isMobileScreen ? 'bottom' : 'right',
+                                labels: {
+                                    boxWidth: 10,
+                                    padding: isMobileScreen ? 10 : 12,
+                                    usePointStyle: true,
+                                    pointStyle: 'circle',
+                                    font: { size: 11, family: 'Inter' }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => {
+                                        const val = ctx.raw;
+                                        const pct = totalExpense > 0 ? Math.round((val / totalExpense) * 100) : 0;
+                                        return ` ${ctx.label}: ${formatRupiah(val)} (${pct}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ==========================================
+        // 10. DATA CONTOH & RESET DATA
+        // ==========================================
+        function loadSampleData(notify = true) {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const today = `${yyyy}-${mm}-${String(now.getDate()).padStart(2, '0')}`;
+            const day1 = `${yyyy}-${mm}-01`;
+            const day3 = `${yyyy}-${mm}-03`;
+            const day5 = `${yyyy}-${mm}-05`;
+            const day8 = `${yyyy}-${mm}-08`;
+
+            transactions = [
+                { id: 'sample_1', type: 'income', desc: 'Dana Petty Cash Bulanan', division: 'Finance', pic: 'Dewi (Finance)', amount: 15000000, category: 'Dana Operasional', date: day1 },
+                { id: 'sample_2', type: 'expense', desc: 'Pembelian ATK & Kertas HVS', division: 'HR & GA', pic: 'Rina (GA)', amount: 850000, category: 'ATK & Perlengkapan', date: day3 },
+                { id: 'sample_3', type: 'expense', desc: 'Konsumsi Rapat Koordinasi Divisi', division: 'Umum', pic: 'Sari (Sekretaris)', amount: 640000, category: 'Konsumsi & Rapat', date: day5 },
+                { id: 'sample_4', type: 'income', desc: 'Reimbursement Cair Proyek Klien', division: 'Operasional', pic: 'Andi (PM)', amount: 4500000, category: 'Reimbursement Cair', date: day8 },
+                { id: 'sample_5', type: 'expense', desc: 'Transport Kurir & Pengiriman Dokumen', division: 'Operasional', pic: 'Hendra (Kurir)', amount: 275000, category: 'Operasional & Transport', date: today },
+                { id: 'sample_6', type: 'expense', desc: 'Tagihan Internet Fiber Kantor', division: 'IT', pic: 'Budi (IT)', amount: 980000, category: 'Utilitas (Listrik/Internet)', date: today },
+                { id: 'sample_7', type: 'expense', desc: 'Langganan Workspace & Cloud Backup', division: 'IT', pic: 'Budi (IT)', amount: 720000, category: 'Software & Langganan', date: today }
+            ];
+
+            monthlyBudget = 10000000;
+            saveToLocalStorage();
+            refreshAllUI();
+
+            if (notify) {
+                showToast('Data contoh berhasil dimuat!', 'success');
+            }
+        }
+
+        function promptLoadSampleData() {
+            if (transactions.length === 0) {
+                loadSampleData(true);
+                return;
+            }
+            showConfirmModal(
+                'Muat Data Contoh?',
+                'Tindakan ini akan menggantikan daftar transaksi Anda saat ini dengan data simulasi contoh.',
+                () => loadSampleData(true)
+            );
+        }
+
+        function promptResetData() {
+            showConfirmModal(
+                'Reset Semua Data?',
+                'Seluruh catatan transaksi dan pengaturan anggaran akan dihapus bersih dari browser ini.',
+                () => {
+                    transactions = [];
+                    monthlyBudget = 5000000;
+                    saveToLocalStorage();
+                    refreshAllUI();
+                    showToast('Semua data telah direset ke nol.', 'info');
+                }
+            );
+        }
+
+        // ==========================================
+        // 11. PRATINJAU STRUK THERMAL & DOWNLOAD PDF
+        // ==========================================
+        function openReceiptModal() {
+            const filtered = getFilteredTransactions();
+            if (filtered.length === 0) {
+                showToast('Tidak ada transaksi untuk dicetak pada struk.', 'error');
+                return;
+            }
+
+            // Tanggal & waktu cetak sekarang
+            const now = new Date();
+            const tglStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const jamStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('rcp-print-date').textContent = `${tglStr} ${jamStr}`;
+
+            // Nomor struk unik
+            const receiptCode = `MDG-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getTime()).slice(-6)}`;
+            document.getElementById('rcp-id').textContent = receiptCode;
+            document.getElementById('rcp-barcode-text').textContent = receiptCode;
+
+            // Info filter aktif
+            const filterType = document.getElementById('filter-type').value;
+            const filterCat = document.getElementById('filter-category').value;
+            const filterDiv = document.getElementById('filter-division').value;
+            const searchVal = document.getElementById('search-input').value.trim();
+            let filterLabels = [];
+            if (filterType === 'income') filterLabels.push('Kas Masuk');
+            if (filterType === 'expense') filterLabels.push('Pengeluaran Ops');
+            if (filterDiv !== 'all') filterLabels.push(`Div. ${filterDiv}`);
+            if (filterCat !== 'all') filterLabels.push(filterCat);
+            if (searchVal) filterLabels.push(`"${searchVal}"`);
+            document.getElementById('rcp-filter-info').textContent = filterLabels.length > 0 ? filterLabels.join(', ') : 'Semua Kas Kantor';
+            const itemsContainer = document.getElementById('rcp-items-list');
+            itemsContainer.innerHTML = '';
+
+            let subIncome = 0;
+            let subExpense = 0;
+
+            filtered.forEach(tx => {
+                const isIncome = tx.type === 'income';
+                if (isIncome) subIncome += tx.amount;
+                else subExpense += tx.amount;
+
+                const row = document.createElement('div');
+                row.className = 'border-b border-dotted border-gray-300 pb-1.5 last:border-b-0 last:pb-0';
+                const metaParts = [formatTanggalIndo(tx.date), tx.division || 'Umum', tx.category];
+                if (tx.pic) metaParts.push(`PIC: ${tx.pic}`);
+                row.innerHTML = `
+                    <div class="font-semibold text-gray-900 uppercase break-words">${escapeHTML(tx.desc)}</div>
+                    <div class="flex justify-between text-[9.5px] text-gray-600 mt-0.5 gap-2">
+                        <span class="truncate">${escapeHTML(metaParts.join(' • '))}</span>
+                        <span class="font-bold text-gray-900 shrink-0">${isIncome ? '+' : '-'}${formatRupiah(tx.amount).replace('Rp', '').trim()}</span>
+                    </div>
+                `;
+                itemsContainer.appendChild(row);
+            });
+
+            // Hitung total keseluruhan saldo & subtotal filter
+            const totalAllIncome = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+            const totalAllExpense = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+            const overallBalance = totalAllIncome - totalAllExpense;
+
+            document.getElementById('rcp-item-count').textContent = `${filtered.length} ITEM`;
+            document.getElementById('rcp-subtotal-income').textContent = formatRupiah(subIncome);
+            document.getElementById('rcp-subtotal-expense').textContent = formatRupiah(subExpense);
+            document.getElementById('rcp-final-balance').textContent = formatRupiah(overallBalance);
+
+            // Status anggaran bulan berjalan
+            const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const monthlyExpense = transactions
+                .filter(tx => tx.type === 'expense' && tx.date.startsWith(currentYearMonth))
+                .reduce((sum, tx) => sum + tx.amount, 0);
+            const pct = monthlyBudget > 0 ? Math.round((monthlyExpense / monthlyBudget) * 100) : 0;
+
+            document.getElementById('rcp-budget-limit').textContent = formatRupiah(monthlyBudget);
+            document.getElementById('rcp-budget-used').textContent = `${formatRupiah(monthlyExpense)} (${pct}%)`;
+            document.getElementById('rcp-budget-status').textContent = pct >= 100 ? 'MELEBIHI BATAS!' : (pct >= 75 ? 'WASPADA (>=75%)' : 'AMAN TERKENDALI');
+
+            const modal = document.getElementById('receipt-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeReceiptModal() {
+            const modal = document.getElementById('receipt-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function downloadReceiptPDF() {
+            const element = document.getElementById('thermal-receipt-content');
+            const btn = document.getElementById('download-pdf-btn');
+            const originalHTML = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Memproses PDF...';
+                lucide.createIcons();
+
+                // Hitung tinggi dinamis struk agar tidak terpotong (dalam mm, 1px ≈ 0.264583mm)
+                const contentHeightPx = element.scrollHeight;
+                const pdfWidthMm = 82; // Lebar standar kertas struk thermal 80mm + margin tipis
+                const pdfHeightMm = Math.max(140, Math.ceil(contentHeightPx * 0.264583) + 12);
+
+                const now = new Date();
+                const dateSlug = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+                const filename = `My-Dompet-Gue-Kas-Kantor-${dateSlug}.pdf`;
+
+                const opt = {
+                    margin: [3, 3, 3, 3],
+                    filename: filename,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: {
+                        scale: 3, // Resolusi tinggi agar teks monospace tajam
+                        useCORS: true,
+                        backgroundColor: '#ffffff',
+                        scrollY: 0
+                    },
+                    jsPDF: {
+                        unit: 'mm',
+                        format: [pdfWidthMm, pdfHeightMm],
+                        orientation: 'portrait'
+                    }
+                };
+
+                await html2pdf().set(opt).from(element).save();
+                showToast(`Struk berhasil diunduh: ${filename}`, 'success');
+            } catch (err) {
+                console.error('Gagal membuat PDF:', err);
+                showToast('Terjadi kesalahan saat membuat file PDF.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        // ==========================================
+        // 12. CUSTOM MODAL & TOAST NOTIFICATION
+        // ==========================================
+        function showConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            const box = document.getElementById('confirm-modal-box');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const close = () => {
+                box.classList.add('translate-y-4', 'sm:scale-95', 'opacity-0');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }, 150);
+            };
+
+            okBtn.onclick = () => {
+                close();
+                onConfirm();
+            };
+            cancelBtn.onclick = close;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                box.classList.remove('translate-y-4', 'sm:scale-95', 'opacity-0');
+            }, 10);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-slate-900 text-white border-emerald-500/40',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto max-w-sm w-full md:w-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-medium transform transition-all duration-300 -translate-y-3 md:translate-y-4 opacity-0 ${styles[type] || styles.success}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0 ${type === 'success' ? 'text-emerald-400' : ''}"></i>
+                <span>${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('-translate-y-3', 'md:translate-y-4', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('-translate-y-2', 'md:translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
