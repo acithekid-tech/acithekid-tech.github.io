@@ -1034,14 +1034,7 @@
                             <p class="text-xs text-slate-500">Estimasi balasan 1–2 hari kerja.</p>
                         </div>
 
-                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1.5">
-                            <div class="flex items-center gap-2 text-blue-700 font-semibold text-xs uppercase tracking-wider">
-                                <i data-lucide="clock" class="w-4 h-4"></i>
-                                Jam Operasional Tim
-                            </div>
-                            <p class="font-semibold text-sm text-slate-900">Senin – Jumat, 09.00 – 17.00 WIB</p>
-                            <p class="text-xs text-slate-500">Jakarta, Indonesia</p>
-                        </div>
+                       
 
                         <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-900 leading-relaxed">
                             <strong>Catatan Privasi:</strong> Demi keamanan Anda, mohon jangan menyertakan kata sandi, PIN perbankan, atau data rahasia sensitif di dalam pesan formulir kontak.
@@ -1056,46 +1049,7 @@
                     <span class="font-display font-bold text-base text-slate-900">My Dompet Gue</span>
                     <p class="text-xs text-slate-500">Aplikasi Manajemen Keuangan Kantor & Bukti Kas PDF</p>
                 </div>
-                                <div>
-                                    <label for="contact-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Alamat Email</label>
-                                    <input type="email" id="contact-email" required placeholder="nama@email.com"
-                                        class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
-                                </div>
-                            </div>
-
-                            <div>
-                                <label for="contact-subject" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Subjek Pesan</label>
-                                <select id="contact-subject" required
-                                    class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
-                                    <option value="Saran Fitur">Saran & Pengembangan Fitur</option>
-                                    <option value="Kendala Teknis">Laporan Kendala Teknis / Bug</option>
-                                    <option value="Pertanyaan Privasi & Legal">Pertanyaan Kebijakan Privasi / Legal</option>
-                                    <option value="Kerja Sama">Kerja Sama & Pertanyaan Umum</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label for="contact-message" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Isi Pesan</label>
-                                <textarea id="contact-message" rows="4" required placeholder="Tuliskan pesan atau masukan Anda secara jelas..."
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all resize-none"></textarea>
-                            </div>
-
-                            <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                                <a href="#beranda" onclick="navigateTo('beranda')" class="min-h-[44px] inline-flex items-center justify-center text-xs font-semibold text-slate-500 hover:text-slate-800">
-                                    ← Kembali ke Dashboard
-                                </a>
-                                <button type="submit" class="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-colors">
-                                    <i data-lucide="send" class="w-4 h-4"></i>
-                                    Kirim Pesan
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
+                               
 
     <!-- Footer Lengkap dengan Navigasi Legal & Safe Area Bottom Spacer di Mobile -->
     <footer class="bg-white border-t border-slate-200/80 pt-8 mobile-bottom-spacer mt-10">
@@ -1358,23 +1312,7 @@
             return date.toLocaleDateString('id-ID', options);
         }
 
-        function getCategoryMeta(type, categoryName) {
-            const list = CATEGORIES[type] || [];
-            return list.find(c => c.name === categoryName) || { name: categoryName, icon: 'tag', color: 'bg-slate-100 text-slate-700', hex: '#64748b' };
-        }
-
-        // ==========================================
-        // 4. PENYIMPANAN LOKAL (LOCALSTORAGE)
-        // ==========================================
-        function saveToLocalStorage() {
-            try {
-                localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
-                localStorage.setItem(STORAGE_KEY_BUDGET, monthlyBudget.toString());
-            } catch (error) {
-                console.error('Gagal menyimpan ke LocalStorage:', error);
-                showToast('Gagal menyimpan data ke penyimpanan lokal.', 'error');
-            }
-        }
+       
 
         function loadFromLocalStorage() {
             try {
