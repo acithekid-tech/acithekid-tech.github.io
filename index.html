@@ -423,6 +423,7 @@
         <!-- HALAMAN 1: DASHBOARD APLIKASI UTAMA (#beranda)             -->
         <!-- ========================================================= -->
         <div id="page-beranda" class="page-view space-y-5 sm:space-y-8">
+<button type="button" onclick="openGuide()" class="w-full sm:w-auto min-h-[44px] px-4 text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl">❓ Cara Pakai (untuk pengguna baru)</button>
 
             <!-- 1. Ringkasan Keuangan (Mobile: Saldo Hero di atas + Pemasukan & Pengeluaran 2 kolom berdampingan) -->
             <section aria-label="Ringkasan Keuangan" class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
@@ -2107,5 +2108,26 @@
             showToast('Gaji berhasil dicatat!', 'success');
         });
     </script>
+
+<dialog id="guide" class="rounded-2xl p-6 w-[92%] max-w-md text-slate-700 text-sm leading-relaxed shadow-2xl">
+  <h2 class="font-display font-bold text-lg text-slate-900 mb-3">Selamat datang di My Dompet Gue 👋</h2>
+  <ol class="list-decimal pl-5 space-y-2">
+    <li>Angka yang tampil pertama kali adalah <b>data contoh</b>. Klik tombol <b>Reset Data</b> (ikon panah melingkar di kanan atas) sebelum mencatat data asli.</li>
+    <li>Di <b>Catat Transaksi</b>, pilih Pengeluaran atau Pemasukan, isi nominal dan uraian, lalu <b>Simpan Transaksi</b>.</li>
+    <li>Klik <b>Atur Anggaran Ops</b> untuk menentukan batas bulanan.</li>
+    <li>Gunakan <b>Gaji Karyawan</b> untuk mencatat gaji dan membuat <b>Struk Gaji</b>.</li>
+    <li>Klik <b>Struk PDF</b> untuk mengunduh bukti kas kantor.</li>
+    <li>Data tersimpan hanya di browser ini. Jangan pakai mode penyamaran, dan unduh PDF sebagai arsip.</li>
+  </ol>
+  <button type="button" onclick="closeGuide()" class="mt-5 w-full min-h-[48px] bg-emerald-600 text-white font-semibold rounded-xl">Mengerti, mulai pakai</button>
+</dialog>
+<script>
+  function openGuide() { document.getElementById('guide').showModal(); }
+  function closeGuide() { document.getElementById('guide').close(); }
+  document.getElementById('guide').addEventListener('close', function () {
+    try { localStorage.setItem('dompetgue_guide_seen', '1'); } catch (e) {}
+  });
+  try { if (!localStorage.getItem('dompetgue_guide_seen')) openGuide(); } catch (e) {}
+</script>
 </body>
 </html>
