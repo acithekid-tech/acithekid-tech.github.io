@@ -2221,6 +2221,7 @@
 
   const LOGO = '<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M18 56V24L38 42L58 24V56Z" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><circle cx="48" cy="48" r="3.5" fill="#fff"/></svg>';
   const halaman = {
+    tim: () => `<h2>Kelola tim</h2><div id="tim"></div>${link('profil', 'Kembali')}`,
     awal: () => `<h2>Atur uang, hati tenang.</h2><p>Catat pemasukan, pengeluaran, dan gaji dalam satu tempat.</p>
       <button type="button" data-ke="masuk">Masuk</button>${link('daftar', 'Buat akun baru')}${link('tutup', 'Lanjut tanpa login')}`,
     otp: () => `<h2>Masukkan kode</h2><p>Cek email kamu.</p><form data-aksi="otp">
@@ -2255,6 +2256,8 @@
     if (nama === 'profil') {
       kotak.querySelector('#info').textContent = user.email;
       kotak.querySelector('#nama').value = user.nama || '';
+      kotak.querySelector('#info').textContent += ' · ' + ({ owner: 'Owner', hr: 'HR' }[user.peran] || 'Staf');
+      if (user.peran === 'owner') kotak.querySelector('#info').insertAdjacentHTML('afterend', '<button type="button" data-ke="tim">Kelola tim</button>');
     }
   }
 
@@ -2269,8 +2272,11 @@
     if (jalur === 'keluar' || jalur === 'hapus') localStorage.removeItem('dompetgue_token');
     return hasil;
   }
+  const gaji = document.querySelector('section[aria-label="Gaji Karyawan"]');
+  gaji.hidden = true;
   async function segarkan() {
     user = (await panggil('me')).user;
+    gaji.hidden = !['owner', 'hr'].includes(user?.peran);
     const uid = user?.id || '', lama = localStorage.getItem('dompetgue_uid') || '';
     if (uid === lama) return;
     if (uid && !localStorage.getItem('dompetgue_migrasi_cf')) { // akun pertama mewarisi data lama
@@ -2307,8 +2313,31 @@
     const ke = e.target.dataset.ke;
     if (ke === 'keluar') { await panggil('keluar', {}); await segarkan(); }
     else if (ke === 'tutup') layar.hidden = true;
+    else if (ke === 'tim') tampilTim();
     else if (ke) buka(ke);
   });
+  async function tampilTim() {
+    buka('tim');
+    const daftar = kotak.querySelector('#tim');
+    try {
+      const { anggota } = await panggil('anggota', {});
+      anggota.forEach(a => {
+        const baris = document.createElement('label');
+        baris.style.cssText = 'display:flex;justify-content:space-between;gap:8px;padding:8px 0;overflow-wrap:anywhere';
+        baris.textContent = (a.nama || a.email) + ' (' + a.email + ')';
+        if (a.peran === 'owner') baris.append(' - Owner');
+        else {
+          const pilih = document.createElement('select');
+          pilih.add(new Option('Staf', 'staf')); pilih.add(new Option('HR', 'hr'));
+          pilih.value = a.peran || 'staf';
+          pilih.onchange = () => panggil('peran', { id: a.id, peran: pilih.value })
+            .then(() => pesan('Peran disimpan.'), err => pesan('Gagal: ' + err.message));
+          baris.append(pilih);
+        }
+        daftar.append(baris);
+      });
+    } catch (err) { pesan('Gagal: ' + err.message); }
+  }
   tombol.addEventListener('click', () => buka(user ? 'profil' : 'awal'));
 
   if (simpanan) layar.hidden = true; else buka('awal');
