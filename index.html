@@ -935,13 +935,9 @@
                     </p>
 
                     <div class="space-y-2">
-                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">1. Penyimpanan Data Keuangan 100% Lokal (LocalStorage)</h3>
-                        <p>
-                            Seluruh catatan transaksi keuangan, deskripsi, nominal Rupiah, kategori, serta pengaturan batas anggaran bulanan yang Anda masukkan ke dalam aplikasi <strong>My Dompet Gue</strong> disimpan secara eksklusif di penyimpanan lokal peramban (<em>browser localStorage</em>) pada perangkat Anda sendiri.
-                        </p>
-                        <p>
-                            Kami <strong>tidak mengirimkan, mengunggah, maupun menyimpan</strong> data catatan keuangan Anda ke server eksternal atau basis data milik pengembang. Pembuatan file struk PDF juga diproses langsung di sisi klien (peramban Anda).
-                        </p>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">1. Data Keuangan dan Data Akun</h3>
+                        <p>Catatan keuangan dan anggaran disimpan di penyimpanan lokal peramban (<em>localStorage</em>) pada perangkat Anda dan tidak diunggah ke server.</p>
+                        <p>Jika Anda membuat akun, nama, email, dan data login disimpan di Cloudflare, dan email kode dikirim melalui Resend, untuk keperluan masuk, verifikasi, dan pemulihan password. Akun dapat dihapus lewat menu Akun.</p>
                     </div>
 
                     <div class="space-y-2">
@@ -1158,8 +1154,9 @@
         // ==========================================
         // 1. KONFIGURASI & STATE APLIKASI
         // ==========================================
-        const STORAGE_KEY_TX = 'dompetku_office_transactions_v1';
-        const STORAGE_KEY_BUDGET = 'dompetku_office_monthly_budget_v1';
+        const AKUN = (() => { try { return localStorage.getItem('dompetgue_uid') || ''; } catch (e) { return ''; } })();
+        const STORAGE_KEY_TX = 'dompetku_office_transactions_v1' + (AKUN && ':' + AKUN);
+        const STORAGE_KEY_BUDGET = 'dompetku_office_monthly_budget_v1' + (AKUN && ':' + AKUN);
 
         const CATEGORIES = {
             expense: [
@@ -2160,6 +2157,151 @@
       try { localStorage.setItem('dompetgue_company', input.value.trim()); } catch (e) {}
     });
   })();
+</script>
+<!-- Akun pengguna (Cloudflare) -->
+<script>
+(() => {
+  const API_URL = 'https://mydompetgue-api.acithekid.workers.dev';
+  const DATA = ['dompetku_office_transactions_v1', 'dompetku_office_monthly_budget_v1'];
+  const pindah = (dari, ke) => DATA.forEach(k => {
+    const isi = localStorage.getItem(k + dari);
+    if (isi !== null) { localStorage.setItem(k + ke, isi); localStorage.removeItem(k + dari); }
+  });
+  const simpanan = localStorage.getItem('dompetgue_uid') || '';
+  if (simpanan && !simpanan.startsWith('cf')) { // sisa login Supabase
+    pindah(':' + simpanan, ''); localStorage.removeItem('dompetgue_uid'); return location.reload();
+  }
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    #akun{position:fixed;inset:0;z-index:9999;display:flex;overflow:auto;padding:16px;background:#e3eee8}
+    #akun[hidden],#akun-btn[hidden]{display:none}
+    #akun .kotak{margin:auto;width:100%;max-width:380px;background:#fff;color:#14362b;border-radius:28px;overflow:hidden;box-shadow:0 20px 50px #0f3d2e33;font:15px/1.5 system-ui,sans-serif}
+    #akun .atas{position:relative;height:150px;background:#0f4c3a;border-radius:0 0 50% 50%/0 0 28px 28px;overflow:hidden}
+    #akun .atas i{position:absolute;border-radius:50%;background:#f4c04e;border:6px solid #dca22f;width:44px;height:44px;right:34px;top:20px}
+    #akun .atas i+i{width:28px;height:28px;right:92px;top:70px;border-width:4px}
+    #akun .atas b{position:absolute;left:28px;top:44px;color:#fff;font-size:24px;line-height:1.25}
+    #akun .awal .atas{height:330px}
+    #akun .awal .atas b{top:200px;font-size:30px}
+    #akun .isi{padding:20px 28px 26px}
+    #akun h2{margin:0;text-align:center;font-size:26px;color:#146c54}
+    #akun p{text-align:center;color:#5d756c;margin:4px 0 14px}
+    #akun .f{position:relative}
+    #akun input,#akun button{box-sizing:border-box;width:100%;padding:13px 18px;margin:6px 0;border-radius:999px;font:inherit}
+    #akun input{border:1px solid transparent;background:#e3eee8;color:#14362b}
+    #akun input:focus{border-color:#146c54;outline:none}
+    #akun button{border:0;background:#146c54;color:#fff;font-weight:600;cursor:pointer}
+    #akun button:focus-visible{outline:3px solid #f4c04e}
+    #akun .f button{position:absolute;right:8px;top:12px;width:auto;margin:0;padding:4px 8px;background:none;color:#146c54;font-size:12px}
+    #akun button.link{background:none;color:#146c54;padding:5px;margin:0;font-weight:500;text-decoration:underline}
+    #akun button.bahaya{background:#b42318}
+    #pesan{min-height:22px}
+    #akun-btn{position:fixed;right:16px;bottom:16px;z-index:9998;padding:10px 16px;border:0;border-radius:20px;background:#146c54;color:#fff;cursor:pointer}
+  </style>`);
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="akun"><div class="kotak"></div></div><button id="akun-btn">Akun</button>');
+
+  const layar = document.getElementById('akun');
+  const kotak = layar.firstChild;
+  const tombol = document.getElementById('akun-btn');
+  let user = null, emailOtp = '';
+  const input = (id, type, label, ac) =>
+    `<input id="${id}" type="${type}" placeholder="${label}" aria-label="${label}" autocomplete="${ac}" ${type === 'password' ? 'minlength="8"' : ''} required>`;
+  const link = (ke, teks) => `<button type="button" class="link" data-ke="${ke}">${teks}</button>`;
+  const pesan = t => { const p = kotak.querySelector('#pesan'); if (p) p.textContent = t; };
+
+  const halaman = {
+    awal: () => `<p>Catat pemasukan, pengeluaran, dan gaji dalam satu tempat.</p>
+      <button type="button" data-ke="masuk">Masuk</button>${link('daftar', 'Buat akun baru')}${link('tutup', 'Lanjut tanpa login')}`,
+    otp: () => `<h2>Masukkan kode</h2><p>Cek email kamu.</p><form data-aksi="otp">
+      ${input('kode', 'text', 'Kode OTP', 'one-time-code')}<button>Verifikasi</button></form>${link('masuk', 'Kembali')}`,
+    masuk: () => `<h2>Selamat datang</h2><p>Masuk ke akun kamu</p><form data-aksi="masuk">${input('email', 'email', 'Email', 'email')}
+      ${input('sandi', 'password', 'Password', 'current-password')}<button>Masuk</button></form>
+      ${link('daftar', 'Buat akun baru')}${link('lupa', 'Lupa password?')}${link('awal', 'Kembali')}`,
+    daftar: () => `<h2>Daftar</h2><p>Buat akun baru</p><form data-aksi="daftar">${input('nama', 'text', 'Nama', 'name')}
+      ${input('email', 'email', 'Email', 'email')}${input('sandi', 'password', 'Password (min. 8 karakter)', 'new-password')}
+      <button>Daftar</button></form>${link('masuk', 'Sudah punya akun')}`,
+    lupa: () => `<h2>Lupa password</h2><form data-aksi="lupa">${input('email', 'email', 'Email', 'email')}
+      <button>Kirim link pemulihan</button></form>${link('masuk', 'Kembali')}`,
+    baru: () => `<h2>Password baru</h2><form data-aksi="reset">${input('kode', 'text', 'Kode dari email', 'one-time-code')}
+      ${input('sandi', 'password', 'Password baru', 'new-password')}<button>Simpan password</button></form>${link('masuk', 'Kembali')}`,
+    profil: () => `<h2>Akun saya</h2><p id="info"></p>
+      <form data-aksi="profil">${input('nama', 'text', 'Nama', 'name')}<button>Simpan profil</button></form>
+      <form data-aksi="ganti">${input('lama', 'password', 'Password lama', 'current-password')}
+      ${input('sandi', 'password', 'Password baru', 'new-password')}<button>Ganti password</button></form>
+      <form data-aksi="hapus">${input('yakin', 'text', 'Ketik HAPUS untuk konfirmasi', 'off')}<button class="bahaya">Hapus akun</button></form>
+      <button type="button" data-ke="keluar">Keluar</button>${link('tutup', 'Tutup')}`
+  };
+
+  function buka(nama) {
+    const judul = nama === 'awal' ? 'Atur uang,<br>hati tenang.' : 'My Dompet<br>Gue';
+    kotak.innerHTML = `<div class="${nama === 'awal' ? 'awal' : ''}"><div class="atas"><i></i><i></i><b>${judul}</b></div>
+      <div class="isi">${halaman[nama]()}<p id="pesan" role="status"></p></div></div>`;
+    kotak.querySelectorAll('input[type=password]').forEach(el => {
+      const w = document.createElement('div'); w.className = 'f'; el.before(w);
+      w.innerHTML = '<button type="button" data-lihat>Lihat</button>'; w.prepend(el);
+    });
+    layar.hidden = false;
+    if (nama === 'profil') {
+      kotak.querySelector('#info').textContent = user.email;
+      kotak.querySelector('#nama').value = user.nama || '';
+    }
+  }
+
+  async function panggil(jalur, data) {
+    const token = localStorage.getItem('dompetgue_token');
+    const headers = token ? { Authorization: 'Bearer ' + token } : {};
+    if (data) headers['Content-Type'] = 'application/json';
+    const r = await fetch(API_URL + '/api/' + jalur, { method: data ? 'POST' : 'GET', headers, body: data && JSON.stringify(data) });
+    const hasil = await r.json();
+    if (!r.ok) throw new Error(hasil.error);
+    if (hasil.token) localStorage.setItem('dompetgue_token', hasil.token);
+    if (jalur === 'keluar' || jalur === 'hapus') localStorage.removeItem('dompetgue_token');
+    return hasil;
+  }
+  async function segarkan() {
+    user = (await panggil('me')).user;
+    const uid = user?.id || '', lama = localStorage.getItem('dompetgue_uid') || '';
+    if (uid === lama) return;
+    if (uid && !localStorage.getItem('dompetgue_migrasi_cf')) { // akun pertama mewarisi data lama
+      pindah('', ':' + uid); localStorage.setItem('dompetgue_migrasi_cf', '1');
+    }
+    localStorage.setItem('dompetgue_uid', uid);
+    location.reload();
+  }
+
+  kotak.addEventListener('submit', async e => {
+    e.preventDefault();
+    const form = e.target, jenis = form.dataset.aksi;
+    const v = Object.fromEntries([...form.querySelectorAll('input')].map(i => [i.id, i.value]));
+    if (v.email) emailOtp = v.email.trim(); else v.email = emailOtp;
+    const btn = form.querySelector('button:not([data-lihat])');
+    btn.disabled = true; pesan('Memproses...');
+    try {
+      await panggil(jenis, v);
+      if (jenis === 'daftar' || jenis === 'masuk') return buka('otp');
+      if (jenis === 'lupa') return buka('baru');
+      if (jenis === 'hapus') DATA.forEach(k => localStorage.removeItem(k + ':' + user.id));
+      if (jenis === 'profil') { user.nama = v.nama; return pesan('Tersimpan.'); }
+      if (jenis === 'ganti') return pesan('Password diganti.');
+      await segarkan();
+    } catch (err) { pesan('Gagal: ' + err.message); }
+    finally { btn.disabled = false; }
+  });
+
+  kotak.addEventListener('click', async e => {
+    if (e.target.hasAttribute('data-lihat')) {
+      const el = e.target.previousElementSibling, tampil = el.type === 'password';
+      el.type = tampil ? 'text' : 'password'; e.target.textContent = tampil ? 'Tutup' : 'Lihat'; return;
+    }
+    const ke = e.target.dataset.ke;
+    if (ke === 'keluar') { await panggil('keluar', {}); await segarkan(); }
+    else if (ke === 'tutup') layar.hidden = true;
+    else if (ke) buka(ke);
+  });
+  tombol.addEventListener('click', () => buka(user ? 'profil' : 'awal'));
+
+  if (simpanan) layar.hidden = true; else buka('awal');
+  segarkan().catch(() => pesan('Server akun belum tersambung.'));
+})();
 </script>
 </body>
 </html>
