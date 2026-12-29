@@ -2206,6 +2206,20 @@
     #akun .awal .logo{width:96px;height:96px;border-radius:28px}
     #akun .logo svg{width:100%;height:100%}
     #akun button:focus-visible{outline-color:#10b981}
+    #akun .profil .atas{display:none}
+    #akun .profil .isi{position:relative;padding:24px}
+    #akun .x{position:absolute;right:14px;top:14px;width:34px;height:34px;margin:0;padding:0;background:#f1f5f9;color:#475569}
+    #akun .kartu{display:flex;gap:14px;align-items:center;margin:0 36px 18px 0;overflow-wrap:anywhere}
+    #akun .kartu>span{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#059669;color:#fff;font-weight:700;font-size:18px}
+    #akun .kartu strong,#akun .kartu small{display:block;line-height:1.35}
+    #akun .kartu small{color:#64748b}
+    #akun .kartu em{display:inline-block;margin-top:4px;padding:1px 10px;border-radius:99px;background:#ecfdf5;color:#047857;font-style:normal;font-size:12px;font-weight:600}
+    #akun details,#akun button.baris{margin:8px 0;border:1px solid #e2e8f0;border-radius:14px}
+    #akun summary{padding:13px 16px;cursor:pointer;font-weight:600}
+    #akun details form{padding:0 12px 8px}
+    #akun button.baris{background:#fff;color:#0f172a;text-align:left;padding:13px 16px}
+    #akun button.garis{background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:14px;margin-top:14px}
+    #akun .merah{border:0;text-align:center;color:#b42318;font-size:13px}
     #akun-btn{position:fixed;right:16px;bottom:16px;z-index:9998;padding:10px 16px;border:0;border-radius:20px;background:#059669;color:#fff;cursor:pointer}
   </style>`);
   document.body.insertAdjacentHTML('beforeend',
@@ -2237,17 +2251,18 @@
       <button>Kirim link pemulihan</button></form>${link('masuk', 'Kembali')}`,
     baru: () => `<h2>Password baru</h2><form data-aksi="reset">${input('kode', 'text', 'Kode dari email', 'one-time-code')}
       ${input('sandi', 'password', 'Password baru', 'new-password')}<button>Simpan password</button></form>${link('masuk', 'Kembali')}`,
-    profil: () => `<h2>Akun saya</h2><p id="info"></p>
-      <form data-aksi="profil">${input('nama', 'text', 'Nama', 'name')}<button>Simpan profil</button></form>
-      <form data-aksi="ganti">${input('lama', 'password', 'Password lama', 'current-password')}
-      ${input('sandi', 'password', 'Password baru', 'new-password')}<button>Ganti password</button></form>
-      <form data-aksi="hapus">${input('yakin', 'text', 'Ketik HAPUS untuk konfirmasi', 'off')}<button class="bahaya">Hapus akun</button></form>
-      <button type="button" data-ke="keluar">Keluar</button>${link('tutup', 'Tutup')}`
+    profil: () => `<button type="button" class="x" data-ke="tutup" aria-label="Tutup">✕</button>
+      <div class="kartu"><span id="inisial"></span><div><strong id="judul-nama"></strong><small id="info"></small><em id="peran"></em></div></div>
+      <details><summary>Edit nama</summary><form data-aksi="profil">${input('nama', 'text', 'Nama', 'name')}<button>Simpan</button></form></details>
+      <details><summary>Ganti password</summary><form data-aksi="ganti">${input('lama', 'password', 'Password lama', 'current-password')}
+        ${input('sandi', 'password', 'Password baru', 'new-password')}<button>Simpan password</button></form></details>
+      <button type="button" class="garis" data-ke="keluar">Keluar</button>
+      <details class="merah"><summary>Hapus akun</summary><form data-aksi="hapus">${input('yakin', 'text', 'Ketik HAPUS untuk konfirmasi', 'off')}<button class="bahaya">Hapus permanen</button></form></details>`
   };
 
   function buka(nama) {
     const judul = nama === 'awal' ? 'My Dompet Gue' : 'My Dompet Gue';
-    kotak.innerHTML = `<div class="${nama === 'awal' ? 'awal' : ''}"><div class="atas"><span class="logo">${LOGO}</span><b>${judul}</b></div>
+    kotak.innerHTML = `<div class="${nama}"><div class="atas"><span class="logo">${LOGO}</span><b>${judul}</b></div>
       <div class="isi">${halaman[nama]()}<p id="pesan" role="status"></p></div></div>`;
     kotak.querySelectorAll('input[type=password]').forEach(el => {
       const w = document.createElement('div'); w.className = 'f'; el.before(w);
@@ -2255,10 +2270,13 @@
     });
     layar.hidden = false;
     if (nama === 'profil') {
-      kotak.querySelector('#info').textContent = user.email;
-      kotak.querySelector('#nama').value = user.nama || '';
-      kotak.querySelector('#info').textContent += ' · ' + ({ owner: 'Owner', hr: 'HR' }[user.peran] || 'Staf');
-      if (user.peran === 'owner') kotak.querySelector('#info').insertAdjacentHTML('afterend', '<button type="button" data-ke="tim">Kelola tim</button>');
+      const q = id => kotak.querySelector('#' + id), tampil = user.nama || user.email;
+      q('inisial').textContent = tampil.trim().split(/\s+/).slice(0, 2).map(k => k[0]).join('').toUpperCase();
+      q('judul-nama').textContent = tampil;
+      q('info').textContent = user.email;
+      q('peran').textContent = { owner: 'Owner', hr: 'HR' }[user.peran] || 'Staf';
+      q('nama').value = user.nama || '';
+      if (user.peran === 'owner') kotak.querySelector('details').insertAdjacentHTML('beforebegin', '<button type="button" class="baris" data-ke="tim">Kelola tim ›</button>');
     }
   }
 
@@ -2330,7 +2348,7 @@
       if (jenis === 'daftar' || jenis === 'masuk') return buka('otp');
       if (jenis === 'lupa') return buka('baru');
       if (jenis === 'hapus') DATA.forEach(k => localStorage.removeItem(k + ':' + user.id));
-      if (jenis === 'profil') { user.nama = v.nama; return pesan('Tersimpan.'); }
+      if (jenis === 'profil') { user.nama = v.nama; buka('profil'); return pesan('Nama tersimpan.'); }
       if (jenis === 'ganti') return pesan('Password diganti.');
       await segarkan();
     } catch (err) { pesan('Gagal: ' + err.message); }
